@@ -10,6 +10,13 @@ import type { ChartEngine } from "../core/ChartEngine";
  * @param engine Chart engine instance.
  */
 export function _buildLegend(engine: ChartEngine) {
+  engine.area.classList.toggle(
+    "open-charts--legend-hidden",
+    !engine.options.showLegend,
+  );
+  engine.legendDiv.style.display = engine.options.showLegend ? "" : "none";
+  if (!engine.options.showLegend) return;
+
   let legendContainer: HTMLDivElement | null =
     engine.legendDiv.querySelector<HTMLDivElement>("#chart-legend-content");
 
