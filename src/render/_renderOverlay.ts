@@ -63,13 +63,24 @@ export function _renderOverlay(engine: ChartEngine): void {
   const bar: any = engine.data[barIndex];
 
   // Draw the crosshair.
-  _drawCrosshair(engine, barIndex, localY, lo, hi);
+  _drawCrosshair(
+    engine,
+    barIndex,
+    localY,
+    lo,
+    hi,
+    bar ? undefined : localX,
+  );
 
   // Draw the crosshair time label.
   _drawCrosshairTimeTag(engine, barIndex);
 
   // Nothing else to draw if the cursor is over the right padding.
   if (!bar) {
+    // Keep the OHLC legend useful when the pointer is over empty space
+    // after the latest available bar (common on higher timeframes).
+    const lastBarIndex = engine.data.length - 1;
+    if (lastBarIndex >= 0) _updateIndicatorLegend(engine, lastBarIndex);
     return;
   }
 

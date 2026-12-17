@@ -35,10 +35,18 @@ const mousemoveHandler = (
   // Ignore mouse interaction until the chart contains data.
   if (!engine.hasData || !hasChartLayout(engine)) return;
 
+  // Pane positions can change without a resize (for example, when a grid
+  // layout reorders chart cards). Refresh the origin before translating the
+  // pointer so hit testing, crosshair placement, and series legends use the
+  // current chart position.
+  const mainRect = engine.paneMainEl.getBoundingClientRect();
+  engine.panes.main.x = mainRect.left;
+  engine.panes.main.y = mainRect.top;
+
   // Convert the mouse position from viewport coordinates
   // into chart-local coordinates.
-  const localX = e.clientX - engine.panes.main.x;
-  const localY = e.clientY - engine.panes.main.y;
+  const localX = e.clientX - mainRect.left;
+  const localY = e.clientY - mainRect.top;
 
   // Determine whether the pointer is currently over
   // the price scale.

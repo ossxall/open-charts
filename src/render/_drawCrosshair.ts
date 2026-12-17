@@ -15,11 +15,15 @@ export function _drawCrosshair(
   localY: number,
   priceMin: number,
   priceMax: number,
+  localX?: number,
 ): void {
   const ctx = engine.ctxOMain;
   const pane = engine.panes.main;
 
-  const x = Math.round(engine.utils.xOf(barIndex)) + 0.5;
+  const x =
+    localX === undefined
+      ? Math.round(engine.utils.xOf(barIndex)) + 0.5
+      : Math.round(localX) + 0.5;
 
   ctx.save();
 

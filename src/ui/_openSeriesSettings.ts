@@ -159,22 +159,21 @@ const MODAL_CSS = `
 }
 
 .oc-btn:hover {
+  background: ${colors.buttonHoverBackground};
   border-color: var(--accent, ${COLOR_THEME.ui.fast});
   transform: translateY(-1px);
 }
 
 .oc-btn-primary {
-  border-color: var(--text, ${COLOR_THEME.ui.text});
-  background: var(--text, ${COLOR_THEME.ui.text});
-  color: var(--bg, ${COLOR_THEME.ui.surface});
-  box-shadow: 0 0 18px ${colors.primaryGlow};
+  border-color: ${COLOR_THEME.ui.primary};
+  background: ${COLOR_THEME.ui.primary};
+  color: ${COLOR_THEME.ui.background};
+  box-shadow: 0 0 28px ${colors.primaryGlow};
 }
 
 .oc-btn-primary:hover {
-  background: var(--text, ${COLOR_THEME.ui.text});
-  box-shadow:
-    0 0 30px ${colors.primaryGlowHover},
-    0 0 70px ${colors.primaryGlowHoverWide};
+  background: ${COLOR_THEME.ui.primary};
+  box-shadow: 0 0 36px ${colors.primaryGlowHover};
 }
 
 .oc-btn:focus-visible,
