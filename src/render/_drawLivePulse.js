@@ -10,7 +10,9 @@ export function _drawLivePulse(ctx, pane, priceMin, priceMax) {
   ctx.save();
 
   // Dashed horizontal line across the chart area
-  ctx.strokeStyle = bull ? "rgba(0,200,122,0.55)" : "rgba(255,64,96,0.55)";
+  ctx.strokeStyle = bull
+    ? this.options.colors.bullDim
+    : this.options.colors.bearDim;
   ctx.lineWidth = 1;
   ctx.setLineDash([3, 3]);
   ctx.beginPath();
@@ -26,7 +28,7 @@ export function _drawLivePulse(ctx, pane, priceMin, priceMax) {
   const ty = snapY - th / 2;
   ctx.fillStyle = col;
   ctx.fillRect(tx, ty, tw, th);
-  ctx.fillStyle = "#050810";
+  ctx.fillStyle = this.options.colors.bg;
   ctx.font = "10px Inter, sans-serif";
   ctx.textAlign = "center";
   ctx.fillText(last.c.toFixed(2), tx + tw / 2, ty + 11.5);

@@ -89,43 +89,43 @@ export const DEFAULT_OPTIONS: ChartOptions = {
   fontFamily: "Inter, sans-serif",
 
   colors: {
-    // Backgrounds
-    bg: "#0b0f14",
-    bg2: "#0b0f14",
-    bg3: "rgba(255,255,255,0.1)",
+    // Openstrategy dark surfaces: chart pane, canvas and floating elements.
+    bg: "#0e101a",
+    bg2: "#0e101a",
+    bg3: "rgb(24 27 39 / 0.92)",
 
-    // Grid
-    grid: "rgba(42,46,57,0.50)",
-    gridAlt: "rgba(42,46,57,0.65)",
+    // Fine chart guides stay quiet against the near-black canvas.
+    grid: "rgb(255 255 255 / 0.06)",
+    gridAlt: "rgb(255 255 255 / 0.09)",
 
-    // Text
-    text: "#D1D4DC",
-    textDim: "#787B86",
+    // Crisp primary text with restrained secondary labels.
+    text: "#f4f6fc",
+    textDim: "#9fa4b3",
 
-    // Candles / Trading
-    bull: "#089981",
-    bear: "#F23645",
-    bullDim: "rgba(8,153,129,0.15)",
-    bearDim: "rgba(242,54,69,0.15)",
+    // Market direction uses the theme's teal and red.
+    bull: "#26a69a",
+    bear: "#ef5350",
+    bullDim: "rgb(38 166 154 / 0.15)",
+    bearDim: "rgb(239 83 80 / 0.15)",
 
-    // Lines
-    line: "#2962FF",
-    area1: "rgba(41,98,255,0.28)",
-    area2: "rgba(41,98,255,0)",
-    ma: "#F7525F",
-    bb: "#2962FF",
-    bbFill: "rgba(41,98,255,0.05)",
+    // Blue is reserved for fast series; amber distinguishes slower ones.
+    line: "#3987e5",
+    area1: "rgb(255 255 255 / 0.18)",
+    area2: "transparent",
+    ma: "#c98500",
+    bb: "#3987e5",
+    bbFill: "rgb(57 135 229 / 0.05)",
 
-    // Crosshair
-    cross: "rgba(120,123,134,0.25)",
-    crossPt: "#2962FF",
+    // Visible active cursor without adding more saturated colors.
+    cross: "rgb(255 255 255 / 0.35)",
+    crossPt: "#f4f6fc",
 
-    // Volume
-    vol: "rgba(120,123,134,0.25)",
-    volBull: "rgba(8,153,129,0.30)",
-    volBear: "rgba(242,54,69,0.30)",
+    // Volume remains secondary to price action.
+    vol: "rgb(159 164 179 / 0.25)",
+    volBull: "rgb(38 166 154 / 0.30)",
+    volBear: "rgb(239 83 80 / 0.30)",
 
-    // Accent
-    accent: "#2962FF",
+    // Fast-series blue is the single UI/chart accent.
+    accent: "#3987e5",
   },
 };

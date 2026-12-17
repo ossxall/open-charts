@@ -24,21 +24,22 @@ const MODAL_CSS = `
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.55);
+  background: rgb(0 0 0 / 0.55);
   font-family: var(--fontFamily, Inter, sans-serif);
 }
 
 .oc-settings-panel {
-  width: 320px;
+  width: 360px;
   max-width: calc(100vw - 2rem);
   max-height: calc(100vh - 2rem);
   overflow: auto;
   box-sizing: border-box;
-  background: #131722;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 6px;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
-  color: var(--text, #d1d4dc);
+  background: var(--bg3, rgb(24 27 39 / 0.92));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  box-shadow: 0 40px 120px -40px rgb(0 0 0 / 0.9);
+  color: var(--text, #f4f6fc);
+  backdrop-filter: blur(12px);
 }
 
 .oc-settings-header {
@@ -46,27 +47,27 @@ const MODAL_CSS = `
   align-items: center;
   justify-content: space-between;
   padding: 0.75rem 1rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
 }
 
 .oc-settings-title {
   font-size: 13px;
   font-weight: 600;
-  color: var(--text, #ffffff);
+  color: var(--text, #f4f6fc);
 }
 
 .oc-settings-close {
   padding: 4px 6px;
   border: none;
   background: transparent;
-  color: var(--textDim, #787b86);
+  color: var(--textDim, #9fa4b3);
   font-size: 16px;
   line-height: 1;
   cursor: pointer;
 }
 
 .oc-settings-close:hover {
-  color: #fff;
+  color: var(--text, #f4f6fc);
 }
 
 .oc-settings-body {
@@ -81,7 +82,7 @@ const MODAL_CSS = `
   padding: 0.5rem 0;
   text-align: center;
   font-size: 12px;
-  color: var(--textDim, #787b86);
+  color: var(--textDim, #9fa4b3);
 }
 
 .oc-field {
@@ -101,7 +102,7 @@ const MODAL_CSS = `
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--textDim, #787b86);
+  color: var(--textDim, #9fa4b3);
 }
 
 .oc-field-input,
@@ -109,10 +110,10 @@ const MODAL_CSS = `
   box-sizing: border-box;
   width: 100%;
   padding: 0.375rem 0.5rem;
-  background: #1e222d;
+  background: var(--bg2, #0e101a);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 4px;
-  color: var(--text, #d1d4dc);
+  border-radius: 8px;
+  color: var(--text, #f4f6fc);
   font-family: inherit;
   font-size: 12px;
 }
@@ -124,11 +125,11 @@ const MODAL_CSS = `
 .oc-field-input:focus,
 .oc-field-select:focus {
   outline: none;
-  border-color: var(--accent, #2962ff);
+  border-color: var(--accent, #3987e5);
 }
 
 .oc-field-input[type="checkbox"] {
-  accent-color: var(--accent, #2962ff);
+  accent-color: var(--accent, #3987e5);
 }
 
 .oc-settings-footer {
@@ -136,32 +137,60 @@ const MODAL_CSS = `
   justify-content: flex-end;
   gap: 0.5rem;
   padding: 0.75rem 1rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
 }
 
 .oc-btn {
-  padding: 0.375rem 0.75rem;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 4px;
-  background: transparent;
-  color: var(--text, #d1d4dc);
+  padding: 0.5rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text, #f4f6fc);
   font-family: inherit;
   font-size: 12px;
   cursor: pointer;
+  transition:
+    transform 200ms ease,
+    box-shadow 200ms ease,
+    background-color 200ms ease,
+    border-color 200ms ease;
 }
 
 .oc-btn:hover {
-  border-color: var(--accent, #2962ff);
+  border-color: var(--accent, #3987e5);
+  transform: translateY(-1px);
 }
 
 .oc-btn-primary {
-  border-color: var(--accent, #2962ff);
-  background: var(--accent, #2962ff);
-  color: #fff;
+  border-color: var(--text, #f4f6fc);
+  background: var(--text, #f4f6fc);
+  color: var(--bg, #0e101a);
+  box-shadow: 0 0 18px rgb(255 255 255 / 0.3);
 }
 
 .oc-btn-primary:hover {
-  background: var(--accentHover, #1e53e5);
+  background: var(--text, #f4f6fc);
+  box-shadow:
+    0 0 30px rgb(255 255 255 / 0.4),
+    0 0 70px rgb(255 255 255 / 0.18);
+}
+
+.oc-btn:focus-visible,
+.oc-field-input:focus-visible,
+.oc-field-select:focus-visible,
+.oc-settings-close:focus-visible {
+  outline: 2px solid var(--text, #f4f6fc);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oc-btn {
+    transition: none;
+  }
+
+  .oc-btn:hover {
+    transform: none;
+  }
 }
 `;
 
