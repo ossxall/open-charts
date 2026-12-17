@@ -59,7 +59,7 @@ export interface SeriesDefinition<
   /** Default series color. */
   color: string;
 
-  /** Rendering layer. */
+  /** Drawing order within the chart pane; this does not select a separate pane. */
   layer: "background" | "foreground";
 
   /** Optional price tag color. */

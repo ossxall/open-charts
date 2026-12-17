@@ -59,6 +59,11 @@ import { ChartPriceScale } from "../priceScale/types";
 //  CHART ENGINE
 //--------------------------------------------------------------------------------------------------------------------
 
+/**
+ * Owns one plot pane with a shared time viewport and price scale.
+ * Registered series render as overlays in this pane; independent panes use
+ * separate chart instances and can synchronize their time state externally.
+ */
 export class ChartEngine {
   /** Chart configuration options. */
   public options: ChartOptions;

@@ -17,6 +17,9 @@ export class ChartApi {
    * The series is instantiated from the provided series definition and added
    * to the chart. Each registered series maintains its own data, computed
    * values, and parameter state independently of the original definition.
+   * All series in one chart share its time viewport and price scale, so their
+   * data must use the same timeline and price coordinate system. The series
+   * `layer` selects drawing order, not a separate pane.
    *
    * @param def The series definition describing how the series computes and renders.
    * @returns The created series instance.

@@ -35,6 +35,18 @@ Designed from the ground up for professional trading applications, the engine fo
 
 The engine is organized into independent modules that communicate through the central `ChartEngine` instance.
 
+### Pane and series model
+
+Each `ChartEngine` represents one plot pane with a shared time viewport and
+price scale. Series registered with `addSeries()` are overlays in that pane;
+they are expected to use the same timeline and price coordinate system.
+
+The `background` and `foreground` series layers control drawing order only.
+They do not create separate panes or price scales. To display data in an
+independent pane with its own price scale, create another chart instance and
+synchronize its time viewport or crosshair through the chart events and
+`timeScale` API.
+
 ```
 ChartEngine
 │
@@ -50,7 +62,7 @@ ChartEngine
 │   ├── Candles
 │   ├── Line
 │   ├── Area
-│   └── Custom Series
+│   └── Custom Series (overlays sharing the pane's scales)
 │
 ├── Indicators
 │
