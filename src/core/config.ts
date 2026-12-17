@@ -13,6 +13,8 @@
 // You should have received a copy of the GNU General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
+import { OPEN_CHARTS_COLORS } from "../../../shared/theme/colors";
+
 export const PRICE_SCALE_W: number = 72;
 export const MIN_BAR_W: number = 1;
 export const MAX_BAR_W: number = 40;
@@ -88,44 +90,5 @@ export const DEFAULT_OPTIONS: ChartOptions = {
   fontSizeSmall: "9px",
   fontFamily: "Inter, sans-serif",
 
-  colors: {
-    // Openstrategy dark surfaces: chart pane, canvas and floating elements.
-    bg: "#0e101a",
-    bg2: "#0e101a",
-    bg3: "rgb(24 27 39 / 0.92)",
-
-    // Fine chart guides stay quiet against the near-black canvas.
-    grid: "rgb(255 255 255 / 0.06)",
-    gridAlt: "rgb(255 255 255 / 0.09)",
-
-    // Crisp primary text with restrained secondary labels.
-    text: "#f4f6fc",
-    textDim: "#9fa4b3",
-
-    // Market direction uses the theme's teal and red.
-    bull: "#26a69a",
-    bear: "#ef5350",
-    bullDim: "rgb(38 166 154 / 0.15)",
-    bearDim: "rgb(239 83 80 / 0.15)",
-
-    // Blue is reserved for fast series; amber distinguishes slower ones.
-    line: "#3987e5",
-    area1: "rgb(255 255 255 / 0.18)",
-    area2: "transparent",
-    ma: "#c98500",
-    bb: "#3987e5",
-    bbFill: "rgb(57 135 229 / 0.05)",
-
-    // Visible active cursor without adding more saturated colors.
-    cross: "rgb(255 255 255 / 0.35)",
-    crossPt: "#f4f6fc",
-
-    // Volume remains secondary to price action.
-    vol: "rgb(159 164 179 / 0.25)",
-    volBull: "rgb(38 166 154 / 0.30)",
-    volBear: "rgb(239 83 80 / 0.30)",
-
-    // Fast-series blue is the single UI/chart accent.
-    accent: "#3987e5",
-  },
+  colors: OPEN_CHARTS_COLORS,
 };

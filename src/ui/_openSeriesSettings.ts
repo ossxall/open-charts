@@ -5,6 +5,7 @@ import {
   _resolveParamValue,
   type ParamDescriptor,
 } from "../utils/_paramValue";
+import { COLOR_THEME } from "../../../shared/theme/colors";
 
 //--------------------------------------------------------------------------------------------------------------------
 //  SERIES SETTINGS MODAL
@@ -15,6 +16,7 @@ import {
 //--------------------------------------------------------------------------------------------------------------------
 
 const STYLE_ID = "open-charts-settings-modal-css";
+const colors = COLOR_THEME.openChartsUi;
 
 const MODAL_CSS = `
 .oc-settings-overlay {
@@ -24,7 +26,7 @@ const MODAL_CSS = `
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgb(0 0 0 / 0.55);
+  background: ${colors.overlay};
   font-family: var(--fontFamily, Inter, sans-serif);
 }
 
@@ -34,11 +36,11 @@ const MODAL_CSS = `
   max-height: calc(100vh - 2rem);
   overflow: auto;
   box-sizing: border-box;
-  background: var(--bg3, rgb(24 27 39 / 0.92));
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--bg3, ${COLOR_THEME.ui.floating});
+  border: 1px solid ${colors.panelBorder};
   border-radius: 12px;
-  box-shadow: 0 40px 120px -40px rgb(0 0 0 / 0.9);
-  color: var(--text, #f4f6fc);
+  box-shadow: 0 40px 120px -40px ${colors.shadow};
+  color: var(--text, ${COLOR_THEME.ui.text});
   backdrop-filter: blur(12px);
 }
 
@@ -47,27 +49,27 @@ const MODAL_CSS = `
   align-items: center;
   justify-content: space-between;
   padding: 0.75rem 1rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  border-bottom: 1px solid ${colors.headerBorder};
 }
 
 .oc-settings-title {
   font-size: 13px;
   font-weight: 600;
-  color: var(--text, #f4f6fc);
+  color: var(--text, ${COLOR_THEME.ui.text});
 }
 
 .oc-settings-close {
   padding: 4px 6px;
   border: none;
   background: transparent;
-  color: var(--textDim, #9fa4b3);
+  color: var(--textDim, ${COLOR_THEME.ui.muted});
   font-size: 16px;
   line-height: 1;
   cursor: pointer;
 }
 
 .oc-settings-close:hover {
-  color: var(--text, #f4f6fc);
+  color: var(--text, ${COLOR_THEME.ui.text});
 }
 
 .oc-settings-body {
@@ -82,7 +84,7 @@ const MODAL_CSS = `
   padding: 0.5rem 0;
   text-align: center;
   font-size: 12px;
-  color: var(--textDim, #9fa4b3);
+  color: var(--textDim, ${COLOR_THEME.ui.muted});
 }
 
 .oc-field {
@@ -102,7 +104,7 @@ const MODAL_CSS = `
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--textDim, #9fa4b3);
+  color: var(--textDim, ${COLOR_THEME.ui.muted});
 }
 
 .oc-field-input,
@@ -110,10 +112,10 @@ const MODAL_CSS = `
   box-sizing: border-box;
   width: 100%;
   padding: 0.375rem 0.5rem;
-  background: var(--bg2, #0e101a);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--bg2, ${COLOR_THEME.ui.surface});
+  border: 1px solid ${colors.fieldBorder};
   border-radius: 8px;
-  color: var(--text, #f4f6fc);
+  color: var(--text, ${COLOR_THEME.ui.text});
   font-family: inherit;
   font-size: 12px;
 }
@@ -125,11 +127,11 @@ const MODAL_CSS = `
 .oc-field-input:focus,
 .oc-field-select:focus {
   outline: none;
-  border-color: var(--accent, #3987e5);
+  border-color: var(--accent, ${COLOR_THEME.ui.fast});
 }
 
 .oc-field-input[type="checkbox"] {
-  accent-color: var(--accent, #3987e5);
+  accent-color: var(--accent, ${COLOR_THEME.ui.fast});
 }
 
 .oc-settings-footer {
@@ -137,15 +139,15 @@ const MODAL_CSS = `
   justify-content: flex-end;
   gap: 0.5rem;
   padding: 0.75rem 1rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.09);
+  border-top: 1px solid ${colors.footerBorder};
 }
 
 .oc-btn {
   padding: 0.5rem 1rem;
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  border: 1px solid ${colors.buttonBorder};
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.07);
-  color: var(--text, #f4f6fc);
+  background: ${colors.buttonBackground};
+  color: var(--text, ${COLOR_THEME.ui.text});
   font-family: inherit;
   font-size: 12px;
   cursor: pointer;
@@ -157,29 +159,29 @@ const MODAL_CSS = `
 }
 
 .oc-btn:hover {
-  border-color: var(--accent, #3987e5);
+  border-color: var(--accent, ${COLOR_THEME.ui.fast});
   transform: translateY(-1px);
 }
 
 .oc-btn-primary {
-  border-color: var(--text, #f4f6fc);
-  background: var(--text, #f4f6fc);
-  color: var(--bg, #0e101a);
-  box-shadow: 0 0 18px rgb(255 255 255 / 0.3);
+  border-color: var(--text, ${COLOR_THEME.ui.text});
+  background: var(--text, ${COLOR_THEME.ui.text});
+  color: var(--bg, ${COLOR_THEME.ui.surface});
+  box-shadow: 0 0 18px ${colors.primaryGlow};
 }
 
 .oc-btn-primary:hover {
-  background: var(--text, #f4f6fc);
+  background: var(--text, ${COLOR_THEME.ui.text});
   box-shadow:
-    0 0 30px rgb(255 255 255 / 0.4),
-    0 0 70px rgb(255 255 255 / 0.18);
+    0 0 30px ${colors.primaryGlowHover},
+    0 0 70px ${colors.primaryGlowHoverWide};
 }
 
 .oc-btn:focus-visible,
 .oc-field-input:focus-visible,
 .oc-field-select:focus-visible,
 .oc-settings-close:focus-visible {
-  outline: 2px solid var(--text, #f4f6fc);
+  outline: 2px solid var(--text, ${COLOR_THEME.ui.text});
   outline-offset: 3px;
 }
 
