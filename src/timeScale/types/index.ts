@@ -3,6 +3,7 @@ import { _resetViewport } from "../../timeScale/_resetViewport";
 import type { ChartEngine } from "../../core/ChartEngine";
 import { _updateScrollThumb } from "../_updateScrollThumb";
 import { _scrollToRealTime } from "../_scrollToRealTime";
+import type { TimeViewport } from "../../core/types/ChartEvent";
 
 /**
  * Utils API exposed by the chart engine.
@@ -30,6 +31,7 @@ export class ChartTimeScale {
    */
   public clampView(): void {
     _clampView(this.engine);
+    this.engine.emitTimeViewportChanged();
   }
 
   /**
@@ -43,6 +45,7 @@ export class ChartTimeScale {
    */
   public resetViewport(): void {
     _resetViewport(this.engine);
+    this.engine.emitTimeViewportChanged();
   }
 
   /**
@@ -75,5 +78,48 @@ export class ChartTimeScale {
    */
   public scrollToRealTime(): void {
     _scrollToRealTime(this.engine);
+    this.engine.emitTimeViewportChanged();
+  }
+
+  /**
+   * Applies another chart's logical time viewport to this chart.
+   * The right edge is preserved if this chart has a different plot width.
+   */
+  public setViewport(viewport: TimeViewport): void {
+    if (
+      !Number.isSafeInteger(viewport.viewStart) ||
+      !Number.isSafeInteger(viewport.viewEnd) ||
+      !Number.isFinite(viewport.barWidth)
+    ) {
+      return;
+    }
+    const minBarWidth = this.engine.options.minBarWidth;
+    const maxBarWidth = this.engine.options.maxBarWidth;
+    this.engine.barWidth = Math.max(
+      minBarWidth,
+      Math.min(maxBarWidth, viewport.barWidth),
+    );
+    const capacity = Math.max(
+      1,
+      Math.floor(this.engine.chartW / this.engine.barWidth),
+    );
+    this.engine.viewEnd = viewport.viewEnd;
+    this.engine.viewStart = viewport.viewEnd - capacity;
+    this.clampView();
+    this.updateScrollThumb();
+    this.engine.dirty = true;
+    this.engine.overlayDirty = true;
+    this.engine.timeAxisDirty = true;
+  }
+
+  /**
+   * Sets a time cursor supplied by another chart in a linked chart group.
+   * The local pointer continues to take precedence while over this chart.
+   */
+  public setCrosshairIndex(index: number | null): void {
+    this.engine.linkedCrosshairIndex =
+      index !== null && Number.isSafeInteger(index) ? index : null;
+    this.engine.overlayDirty = true;
+    this.engine.timeAxisDirty = true;
   }
 }

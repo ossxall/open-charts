@@ -24,6 +24,7 @@ export type {
   MainPane,
   PriceTag,
   SeriesDefinition,
+  TimeViewport,
   TimePoint,
 } from "./core/types";
 export type { ChartOptions } from "./core/config";

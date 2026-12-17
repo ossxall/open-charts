@@ -6,9 +6,11 @@ const VISUAL_KEYS = new Set([
   "lineWidth",
   "layer",
   "priceTagColor",
+  "paneId",
 ]);
 const CSS_COLOR_PATTERN =
   /^(#[0-9a-f]{3,4}|#[0-9a-f]{6}|#[0-9a-f]{8}|[a-z]{1,24})$/i;
+const PANE_ID_PATTERN = /^[a-z][a-z0-9_-]{0,31}$/i;
 
 /**
  * TypeScript declaration text for sandboxed indicator source editors.
@@ -22,6 +24,8 @@ interface BacktestIndicatorVisual {
   lineWidth?: number;
   layer?: "background" | "foreground";
   priceTagColor?: string;
+  /** Omit or use "price" for the OHLC chart; other IDs create/group a pane. */
+  paneId?: string;
 }
 `;
 
@@ -74,6 +78,16 @@ export function parseIndicatorVisual(value) {
     throw new Error("visual layer must be background or foreground");
   }
 
+  if (
+    value.paneId !== undefined &&
+    (typeof value.paneId !== "string" ||
+      !PANE_ID_PATTERN.test(value.paneId))
+  ) {
+    throw new Error(
+      "visual paneId must start with a letter and contain only letters, numbers, underscores or hyphens (max 32 characters)",
+    );
+  }
+
   return {
     ...(value.kind === undefined ? {} : { kind: value.kind }),
     ...(value.color === undefined ? {} : { color: value.color }),
@@ -82,5 +96,6 @@ export function parseIndicatorVisual(value) {
     ...(value.priceTagColor === undefined
       ? {}
       : { priceTagColor: value.priceTagColor }),
+    ...(value.paneId === undefined ? {} : { paneId: value.paneId }),
   };
 }

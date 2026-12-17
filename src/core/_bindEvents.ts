@@ -81,6 +81,7 @@ const mousemoveHandler = (
 
   // Update the current mouse position and mark it as inside the chart.
   engine.mouse = { x: e.clientX, y: e.clientY, inside: true };
+  engine.linkedCrosshairIndex = null;
 
   // Handle horizontal panning while dragging.
   switch (engine.dragMode) {
@@ -191,6 +192,21 @@ const mousemoveHandler = (
   // they will be redrawn on the next frame.
   engine.overlayDirty = true;
   engine.timeAxisDirty = true;
+
+  const insideMainPane =
+    localX >= 0 &&
+    localX < engine.chartW &&
+    localY >= 0 &&
+    localY < engine.panes.main.h;
+  const crosshairIndex = insideMainPane
+    ? engine.utils.indexAtX(localX)
+    : null;
+  engine.emitTimeCrosshairChanged(
+    typeof crosshairIndex === "number" &&
+      Number.isSafeInteger(crosshairIndex)
+      ? crosshairIndex
+      : null,
+  );
 };
 
 /**
@@ -216,8 +232,10 @@ export function _bindEvents(engine: ChartEngine) {
     () => {
       // Mark the mouse as outside the chart bounds.
       engine.mouse.inside = false;
+      engine.linkedCrosshairIndex = null;
       engine.hoverArea = HoverArea.None;
       area.style.cursor = "default";
+      engine.emitTimeCrosshairChanged(null);
 
       // Redraw overlay elements affected by hover state.
       engine.overlayDirty = true;

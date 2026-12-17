@@ -7,6 +7,8 @@ export interface IndicatorVisual {
   lineWidth?: number;
   layer?: "background" | "foreground";
   priceTagColor?: string;
+  /** Omit or use "price" for the OHLC chart; other IDs create/group a pane. */
+  paneId?: string;
 }
 
 export interface IndicatorVisualEntry {

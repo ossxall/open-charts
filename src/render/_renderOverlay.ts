@@ -39,6 +39,16 @@ export function _renderOverlay(engine: ChartEngine): void {
     if (engine.crosshairPlusButton) {
       engine.crosshairPlusButton.style.display = "none";
     }
+    const linkedIndex = engine.linkedCrosshairIndex;
+    if (
+      engine.hasData &&
+      linkedIndex !== null &&
+      linkedIndex >= engine.viewStart &&
+      linkedIndex < engine.viewEnd
+    ) {
+      _drawCrosshair(engine, linkedIndex, -1, lo, hi);
+      _drawCrosshairTimeTag(engine, linkedIndex);
+    }
     return;
   }
 

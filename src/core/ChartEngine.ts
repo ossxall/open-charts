@@ -46,6 +46,7 @@ import {
   type ChartEvent,
   type ChartEventListener,
   type ChartPanes,
+  type TimeViewport,
   type MouseState,
   type PanOrigin,
   type PriceViewport,
@@ -287,6 +288,12 @@ export class ChartEngine {
    */
   public _eventBus: ChartEventBus;
 
+  /** Crosshair index synchronized from another chart in the same group. */
+  public linkedCrosshairIndex: number | null = null;
+
+  private _lastTimeViewport: TimeViewport | null = null;
+  private _lastTimeCrosshairIndex: number | null | undefined;
+
   constructor(area: HTMLElement) {
     this.options = { ...DEFAULT_OPTIONS };
 
@@ -436,5 +443,29 @@ export class ChartEngine {
    */
   public emit(event: ChartEvent): void {
     this._eventBus.emit(event);
+  }
+
+  public emitTimeViewportChanged(): void {
+    const viewport = {
+      viewStart: this.viewStart,
+      viewEnd: this.viewEnd,
+      barWidth: this.barWidth,
+    };
+    const previous = this._lastTimeViewport;
+    if (
+      previous?.viewStart === viewport.viewStart &&
+      previous.viewEnd === viewport.viewEnd &&
+      previous.barWidth === viewport.barWidth
+    ) {
+      return;
+    }
+    this._lastTimeViewport = viewport;
+    this.emit({ type: "time:viewport", viewport });
+  }
+
+  public emitTimeCrosshairChanged(index: number | null): void {
+    if (this._lastTimeCrosshairIndex === index) return;
+    this._lastTimeCrosshairIndex = index;
+    this.emit({ type: "time:crosshair", index });
   }
 }

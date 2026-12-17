@@ -547,6 +547,7 @@ export class ChartSeries<
         this.engine.timeScale.scrollToRealTime();
       }
     }
+    this.engine.emitTimeViewportChanged?.();
 
     this.engine.priceScale.updateLayout();
 
@@ -675,6 +676,7 @@ export class ChartSeries<
         this.engine.timeScale.scrollToRealTime();
       }
     }
+    this.engine.emitTimeViewportChanged?.();
 
     this.engine.priceScale.updateLayout();
     this.engine.timeScale.updateScrollThumb();

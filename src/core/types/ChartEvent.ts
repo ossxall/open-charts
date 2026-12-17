@@ -22,6 +22,13 @@ import type { AnyChartSeries } from "./ChartSeries";
 */
 export type SeriesDataSource = "set" | "patch" | "update";
 
+/** Shared horizontal viewport for charts that display the same timeline. */
+export interface TimeViewport {
+  viewStart: number;
+  viewEnd: number;
+  barWidth: number;
+}
+
 /**
  * 
  * Events cover the whole engine lifecycle and every registered series,
@@ -30,6 +37,14 @@ export type SeriesDataSource = "set" | "patch" | "update";
  * 
  */
 export type ChartEvent =
+  | {
+      type: "time:viewport";
+      viewport: TimeViewport;
+    }
+  | {
+      type: "time:crosshair";
+      index: number | null;
+    }
   | {
       type: "series:added";
       seriesId: string;
