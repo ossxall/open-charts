@@ -7,10 +7,9 @@ import type { ChartEngine } from "./ChartEngine";
 import { _renderDrawingModules } from "../render/_renderDrawingModules";
 
 /**
- * Starts the chart render loop.
+ * Starts chart rendering and schedules its initial frame.
  *
- * The engine uses a dirty-flag based renderer to avoid unnecessary work.
- * Each layer is rendered only when its corresponding dirty flag is set.
+ * Subsequent frames are scheduled only while a layer remains dirty.
  *
  * Render order:
  * 1. Main chart (candles, series, etc.)
@@ -18,31 +17,37 @@ import { _renderDrawingModules } from "../render/_renderDrawingModules";
  * 3. Time axis
  * 4. Overlay (crosshair, tags, live pulse, etc.)
  *
- * The loop runs continuously using `requestAnimationFrame`, but only
- * repaints layers whose state has changed.
- *
  * @param engine Chart engine instance.
  */
 export function _startLoop(engine: ChartEngine): void {
-  if (engine._running) return;
-
-  // Enable the render loop.
   engine._running = true;
+  _requestRender(engine);
+}
 
-  const loop = (): void => {
-    // Stop scheduling new frames once the engine is no longer running.
-    if (!engine._running) return;
+/**
+ * Schedules one render frame when the engine is active and no frame is
+ * already pending. Dirty flags set during rendering are handled at frame end.
+ */
+export function _requestRender(engine: ChartEngine): void {
+  if (!engine._running || engine._rendering || engine._rafId !== 0) return;
+  engine._rafId = requestAnimationFrame(() => _renderFrame(engine));
+}
 
-    // Schedule the next animation frame.
-    engine._rafId = requestAnimationFrame(loop);
+function _renderFrame(engine: ChartEngine): void {
+  engine._rafId = 0;
 
-    // A chart can be initialized while its host is hidden or has no layout
-    // size yet. _resize() leaves panes unset in that case, so wait for the
-    // next resize/show event instead of rendering through an undefined pane.
-    if (!engine.panes.main?.ctx || !engine.panes.scale || !engine.panes.time) {
-      return;
-    }
+  // Stop rendering after pauseLoop() or destruction.
+  if (!engine._running) return;
 
+  // A chart can be initialized while its host is hidden or has no layout
+  // size yet. Wait for the next resize/show event instead of rendering through
+  // an undefined pane.
+  if (!engine.panes.main?.ctx || !engine.panes.scale || !engine.panes.time) {
+    return;
+  }
+
+  engine._rendering = true;
+  try {
     // Redraw the main chart when its state has changed.
     // The chart skeleton (background, grid and price scale) is always
     // rendered, even before any historical data is available.
@@ -80,7 +85,20 @@ export function _startLoop(engine: ChartEngine): void {
 
       engine.overlayDirty = false;
     }
-  };
+  } finally {
+    engine._rendering = false;
+  }
 
-  engine._rafId = requestAnimationFrame(loop);
+  // Dirty flags raised during a render are processed in the next frame.
+  // The live-price overlay is static between data updates, so live mode alone
+  // does not require a perpetual animation loop.
+  if (
+    engine._running &&
+    (engine.dirty ||
+      engine.drawingsDirty ||
+      engine.timeAxisDirty ||
+      engine.overlayDirty)
+  ) {
+    _requestRender(engine);
+  }
 }

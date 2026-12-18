@@ -97,6 +97,8 @@ Interaction Layer
 ```
 
 Only the layers that become dirty are redrawn, minimizing rendering cost.
+Frames are scheduled on invalidation rather than continuously while the chart
+is idle.
 
 ---
 
@@ -161,7 +163,8 @@ Drawings
 
 Only the modified layers are rendered.
 
-This significantly improves performance during interaction.
+This significantly improves performance during interaction and avoids an
+idle animation-frame loop.
 
 ---
 

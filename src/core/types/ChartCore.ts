@@ -18,7 +18,7 @@ import { _buildLayout } from "../_buildLayout";
 import { _grabCanvases } from "../_grabCanvases";
 import { _loadCssVariables } from "../_loadCssVariables";
 import { _resize } from "../_resize";
-import { _startLoop } from "../_startLoop";
+import { _requestRender, _startLoop } from "../_startLoop";
 import { _visiblePriceRange, type PriceRange } from "../_visiblePriceRange";
 import type { ChartEngine } from "../ChartEngine";
 
@@ -83,10 +83,10 @@ export class ChartCore {
   }
 
   /**
-   * Starts the chart render loop.
+   * Starts rendering and schedules the initial frame.
    *
-   * The loop runs continuously using `requestAnimationFrame` and
-   * redraws only the layers that have been marked as dirty.
+   * Rendering is scheduled with `requestAnimationFrame` only when a layer
+   * becomes dirty. Idle charts do not keep requesting frames.
    *
    * Rendering is split into independent passes:
    * - Main chart
@@ -95,6 +95,11 @@ export class ChartCore {
    */
   public startLoop(): void {
     _startLoop(this.engine);
+  }
+
+  /** Schedules a frame if rendering is active and no frame is pending. */
+  public requestRender(): void {
+    _requestRender(this.engine);
   }
 
   /**

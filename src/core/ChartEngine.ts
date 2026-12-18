@@ -23,7 +23,6 @@ import { _formatDate, _formatDateFull } from "../utils/time";
 import { _loadCssVariables } from "./_loadCssVariables";
 import { _resize } from "./_resize";
 import { _bindEvents } from "./_bindEvents";
-import { _startLoop } from "./_startLoop";
 import { _updateScrollThumb } from "../timeScale/_updateScrollThumb";
 import { _visiblePriceRange } from "./_visiblePriceRange";
 import { _renderPriceScale } from "../render/_renderPriceScale";
@@ -134,9 +133,9 @@ export class ChartEngine {
    *
    * When `true`, the render loop will update the visible frame.
    */
-  public dirty: boolean;
+  private _dirty: boolean = false;
 
-  public timeAxisDirty: boolean;
+  private _timeAxisDirty: boolean = false;
 
   /**
    * Indicates whether the overlay layer needs to be redrawn.
@@ -144,7 +143,7 @@ export class ChartEngine {
    * Used for transient elements such as the crosshair, cursor,
    * selection, or drawing previews without repainting the main chart.
    */
-  public overlayDirty: boolean;
+  private _overlayDirty: boolean = false;
 
   /**
    * Stores the latest mouse coordinates and hover state,
@@ -183,7 +182,10 @@ export class ChartEngine {
   /**
    * Indicates whether the drawings layer needs to be redrawn.
    */
-  public drawingsDirty: boolean;
+  private _drawingsDirty: boolean = false;
+
+  /** Indicates that a render frame is currently being processed. */
+  public _rendering: boolean;
 
   public _dmEventHandlers: any;
 
@@ -324,6 +326,8 @@ export class ChartEngine {
 
     this._running = false;
 
+    this._rendering = false;
+
     this._rafId = 0;
 
     this.barWidth = DEFAULT_BAR_W;
@@ -377,6 +381,42 @@ export class ChartEngine {
     this._eventBus = new ChartEventBus();
 
     this._init();
+  }
+
+  public get dirty(): boolean {
+    return this._dirty;
+  }
+
+  public set dirty(value: boolean) {
+    this._dirty = value;
+    if (value) this.core.requestRender();
+  }
+
+  public get timeAxisDirty(): boolean {
+    return this._timeAxisDirty;
+  }
+
+  public set timeAxisDirty(value: boolean) {
+    this._timeAxisDirty = value;
+    if (value) this.core.requestRender();
+  }
+
+  public get overlayDirty(): boolean {
+    return this._overlayDirty;
+  }
+
+  public set overlayDirty(value: boolean) {
+    this._overlayDirty = value;
+    if (value) this.core.requestRender();
+  }
+
+  public get drawingsDirty(): boolean {
+    return this._drawingsDirty;
+  }
+
+  public set drawingsDirty(value: boolean) {
+    this._drawingsDirty = value;
+    if (value) this.core.requestRender();
   }
 
   _init() {
