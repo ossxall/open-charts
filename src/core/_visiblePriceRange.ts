@@ -14,51 +14,56 @@ export function _visiblePriceRange(engine: ChartEngine): PriceRange {
     };
   }
 
-  const data = engine.data;
+  const series = [...engine._series.values()];
+  const primary = series[0];
 
-  if (!data.length) {
+  if (!primary?.data.length) {
     return { lo: 0, hi: 1 };
   }
 
-  const vs = Math.max(0, engine.viewStart);
-  const ve =
-    engine.viewEnd === 0 ? data.length : Math.min(data.length, engine.viewEnd);
+  const start = Math.max(0, engine.viewStart);
+  const end =
+    engine.viewEnd === 0
+      ? primary.data.length
+      : Math.min(primary.data.length, engine.viewEnd);
 
-  let lo: number;
-  let hi: number;
+  let lo = Infinity;
+  let hi = -Infinity;
 
-  const primary = engine.primarySeries;
+  for (const entry of series) {
+    if (!entry.enabled) continue;
 
-  if (primary.def.valueRange) {
-    const range = primary.def.valueRange(
-      primary.data,
-      primary.values,
-      vs,
-      ve,
-      primary.params,
-    );
+    const seriesStart = Math.min(start, entry.data.length);
+    const seriesEnd = Math.min(end, entry.data.length);
+    if (seriesEnd <= seriesStart) continue;
 
-    lo = range.lo;
-    hi = range.hi;
+    const range = entry.def.valueRange
+      ? entry.def.valueRange(
+          entry.data,
+          entry.values,
+          seriesStart,
+          seriesEnd,
+          entry.params,
+        )
+      : entry === primary
+        ? _ohlcRange(entry.data, seriesStart, seriesEnd)
+        : null;
 
-  } else {
-    lo = Infinity;
-    hi = -Infinity;
-
-    for (let i = vs; i < ve; i++) {
-      const bar: any = data[i];
-
-      if (!bar) {
-        continue;
-      }
-
-      lo = Math.min(lo, bar.low);
-      hi = Math.max(hi, bar.high);
+    if (
+      !range ||
+      !Number.isFinite(range.lo) ||
+      !Number.isFinite(range.hi) ||
+      range.lo > range.hi
+    ) {
+      continue;
     }
 
-    if (!Number.isFinite(lo) || !Number.isFinite(hi)) {
-      return { lo: 0, hi: 1 };
-    }
+    lo = Math.min(lo, range.lo);
+    hi = Math.max(hi, range.hi);
+  }
+
+  if (!Number.isFinite(lo) || !Number.isFinite(hi)) {
+    return { lo: 0, hi: 1 };
   }
 
   const range = hi - lo;
@@ -68,4 +73,33 @@ export function _visiblePriceRange(engine: ChartEngine): PriceRange {
     lo: lo - pad,
     hi: hi + pad,
   };
+}
+
+function _ohlcRange(
+  data: readonly unknown[],
+  start: number,
+  end: number,
+): PriceRange | null {
+  let lo = Infinity;
+  let hi = -Infinity;
+
+  for (let index = start; index < end; index++) {
+    const bar = data[index] as
+      | { low?: unknown; high?: unknown }
+      | undefined;
+    if (
+      typeof bar?.low !== "number" ||
+      typeof bar.high !== "number" ||
+      !Number.isFinite(bar.low) ||
+      !Number.isFinite(bar.high) ||
+      bar.low > bar.high
+    ) {
+      continue;
+    }
+
+    lo = Math.min(lo, bar.low);
+    hi = Math.max(hi, bar.high);
+  }
+
+  return Number.isFinite(lo) && Number.isFinite(hi) ? { lo, hi } : null;
 }

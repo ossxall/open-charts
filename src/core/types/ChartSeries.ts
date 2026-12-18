@@ -100,16 +100,18 @@ export interface SeriesDefinition<
   ): readonly PriceTag[];
 
   /**
-   * Returns the visible value range used to scale the chart.
-   * If omitted, the engine falls back to the default OHLC range.
+   * Returns this series' contribution to the shared automatic price range.
+   * Enabled series ranges are combined. Return null when this series has no
+   * visible values; when omitted on the primary series, the engine uses its
+   * OHLC values as a fallback.
    */
-  valueRange(
+  valueRange?(
     data: readonly TData[],
     values: readonly TValue[],
     start: number,
     end: number,
     params: TParams,
-  ): PriceRange;
+  ): PriceRange | null;
 
   legend(
     data: readonly TData[],

@@ -40,6 +40,10 @@ The engine is organized into independent modules that communicate through the ce
 Each `ChartEngine` represents one plot pane with a shared time viewport and
 price scale. Series registered with `addSeries()` are overlays in that pane;
 they are expected to use the same timeline and price coordinate system.
+In automatic mode, the price range is the union of the visible ranges reported
+by enabled series. If the primary series omits `valueRange`, its OHLC values
+provide the fallback range; series with no visible values can return `null`.
+Manually selected price ranges take precedence over automatic scaling.
 
 The `background` and `foreground` series layers control drawing order only.
 They do not create separate panes or price scales. To display data in an
