@@ -298,3 +298,57 @@ test("upsert does not duplicate values when compute aliases the source data", ()
   expect(series.values.map((bar) => bar.time)).toEqual([1, 2]);
   expect(updateIncremental).not.toHaveBeenCalled();
 });
+
+test("destroy keeps hasData true while another series still has data", () => {
+  const { engine, state } = createEngine();
+  const { def: firstDef } = createDefinition();
+  const { def: secondDef } = createDefinition();
+  const first = new ChartSeries(engine, { ...firstDef, id: "first" }, {});
+  const second = new ChartSeries(engine, { ...secondDef, id: "second" }, {});
+  first.data = [{ time: 1, value: 10 }];
+  second.data = [{ time: 1, value: 20 }];
+  engine._series = new Map();
+  engine._series.set(first.def.id, first);
+  engine._series.set(second.def.id, second);
+  engine.hasData = true;
+
+  first.destroy();
+
+  expect(engine.hasData).toBe(true);
+  expect(engine._series.get("second")).toBe(second);
+  expect(state.resetCalls).toBe(0);
+});
+
+test("destroy resets the viewport when the last populated series is removed", () => {
+  const { engine, state } = createEngine();
+  const { def } = createDefinition();
+  const series = new ChartSeries(engine, def, {});
+  series.data = [{ time: 1, value: 10 }];
+  engine._series = new Map();
+  engine._series.set(def.id, series);
+  engine.hasData = true;
+  engine.priceViewport.auto = false;
+
+  series.destroy();
+
+  expect(engine.hasData).toBe(false);
+  expect(engine.priceViewport.auto).toBe(true);
+  expect(engine.linkedCrosshairIndex).toBe(null);
+  expect(state.resetCalls).toBe(1);
+});
+
+test("destroying a stale series reference does not remove a replacement with the same id", () => {
+  const { engine } = createEngine();
+  const { def } = createDefinition();
+  const stale = new ChartSeries(engine, def, {});
+  const replacement = new ChartSeries(engine, def, {});
+  replacement.data = [{ time: 1, value: 20 }];
+  engine._series = new Map();
+  engine._series.set(def.id, replacement);
+  engine.hasData = true;
+
+  stale.destroy();
+
+  expect(engine._series.get(def.id)).toBe(replacement);
+  expect(engine.hasData).toBe(true);
+});

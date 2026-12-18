@@ -727,16 +727,32 @@ export class ChartSeries<
    * 
    */
   public destroy(options?: { silent?: boolean }): void {
-    // Idempotent: only the first call removes the series and emits the event.
-    if (!this.engine._series.has(this.def.id)) {
+    // Ignore stale references if a newer series has reused this ID.
+    if (this.engine._series.get(this.def.id) !== this) {
+      this._stopPatchLazy();
       return;
     }
 
     this.engine._series.delete(this.def.id);
     this.engine.dirty = true;
-    this.engine.hasData = false;
+    this.engine.timeAxisDirty = true;
+    this.engine.overlayDirty = true;
 
     this._stopPatchLazy();
+
+    this.engine.hasData = [...this.engine._series.values()].some(
+      (series) => series.data.length > 0,
+    );
+
+    if (this.engine.hasData) {
+      this.engine.priceScale.updateLayout();
+      this.engine.timeScale.updateScrollThumb();
+    } else {
+      this.engine.priceViewport.auto = true;
+      this.engine.linkedCrosshairIndex = null;
+      this.engine.timeScale.resetViewport();
+      this.engine.emitTimeCrosshairChanged?.(null);
+    }
 
     if (options?.silent) {
       return;
