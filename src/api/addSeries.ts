@@ -60,7 +60,7 @@ export function addSeries<
   // Show the series in the indicator legend right away, 
   // even before any history data is available.
   //
-  _updateIndicatorLegend(engine, -1);
+  _updateIndicatorLegend(engine, engine.data.length - 1);
 
   return entry;
 }

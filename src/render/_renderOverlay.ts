@@ -36,6 +36,10 @@ export function _renderOverlay(engine: ChartEngine): void {
 
   // Nothing else to render if the cursor is outside the chart.
   if (!engine.mouse.inside || !engine.hasData) {
+    // With no local cursor, show the latest available values instead of
+    // leaving the legend empty until the user first enters the chart.
+    _updateIndicatorLegend(engine, engine.data.length - 1);
+
     if (engine.crosshairPlusButton) {
       engine.crosshairPlusButton.style.display = "none";
     }
