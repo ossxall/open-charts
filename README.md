@@ -44,6 +44,8 @@ In automatic mode, the price range is the union of the visible ranges reported
 by enabled series. If the primary series omits `valueRange`, its OHLC values
 provide the fallback range; series with no visible values can return `null`.
 Manually selected price ranges take precedence over automatic scaling.
+After updating a group of series, `chart.api.assertSeriesTimeAlignment()` can
+verify that their populated data uses the same strictly increasing timestamps.
 
 The `background` and `foreground` series layers control drawing order only.
 They do not create separate panes or price scales. To display data in an

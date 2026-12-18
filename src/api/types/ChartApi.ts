@@ -1,6 +1,7 @@
 import type { ChartEngine } from "../../core/ChartEngine";
 import type { ChartOptions } from "../../core/config";
 import type { AnyChartSeries, AnySeriesDefinition } from "../../core/types";
+import { _assertSeriesTimeAlignment } from "../../core/_assertSeriesTimeAlignment";
 import { _applyOptions } from "../_applyOptions";
 import { _destroy } from "../_detroy";
 import { addSeries } from "../addSeries";
@@ -38,6 +39,17 @@ export class ChartApi {
    */
   public applyOptions(newOptions: Partial<ChartOptions>) {
     _applyOptions(this.engine, newOptions);
+  }
+
+  /**
+   * Checks that populated series share the primary series' strictly
+   * increasing timestamp sequence.
+   *
+   * Call after updating a group of series. Throws a `RangeError` with the
+   * offending series and index when their timelines do not match.
+   */
+  public assertSeriesTimeAlignment(): void {
+    _assertSeriesTimeAlignment(this.engine);
   }
 
   public destroy() {
