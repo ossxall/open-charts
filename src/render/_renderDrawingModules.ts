@@ -1,5 +1,6 @@
 import { _visiblePriceRange } from "../core/_visiblePriceRange";
 import type { ChartEngine } from "../core/ChartEngine";
+import { _renderMarkers } from "./_renderMarkers";
 
 export function _renderDrawingModules(engine: ChartEngine) {
   const { lo, hi } = _visiblePriceRange(engine);
@@ -18,6 +19,8 @@ export function _renderDrawingModules(engine: ChartEngine) {
     engine.cDrawings.width,
     engine.cDrawings.height,
   );
+
+  _renderMarkers(engine, lo, hi);
 
   engine._drawingModules.forEach((handle: any) => {
     if (!handle._render) return;

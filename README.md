@@ -115,6 +115,46 @@ Every subsystem is isolated, making it easy to extend without modifying the rend
 
 ---
 
+## Chart markers
+
+Use the public marker API for sparse events such as entries, exits, alerts, or
+annotations. Marker timestamps must match a point in the primary series. The
+annotation layer follows the chart viewport and does not affect price scaling.
+
+```ts
+chart.api.setMarkers([
+  {
+    id: "entry-42",
+    time: 1_700_000_000,
+    position: "atPrice",
+    price: 42_500,
+    shape: "arrowUp",
+    color: "#089981",
+    label: "B",
+    group: "fills",
+  },
+  {
+    id: "signal-43",
+    time: 1_700_000_060,
+    position: "aboveBar",
+    shape: "circle",
+    variant: "outline",
+    color: "#f23645",
+    group: "signals",
+  },
+]);
+
+chart.api.clearMarkers();
+```
+
+`position` can be `aboveBar`, `belowBar`, or `atPrice` (which requires a
+finite `price`). Supported shapes are `arrowUp`, `arrowDown`, `circle`, and
+`diamond`. `variant: "outline"` draws a hollow marker; the default is filled.
+Labels are compact and truncated to 24 characters. Calling `setMarkers`
+replaces the full marker set; IDs must be unique within that set.
+
+---
+
 # Rendering Pipeline
 
 The renderer is split into multiple canvas layers.

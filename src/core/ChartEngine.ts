@@ -45,6 +45,7 @@ import {
   type AnyChartSeries,
   type ChartEvent,
   type ChartEventListener,
+  type ChartMarker,
   type ChartPanes,
   type TimeViewport,
   type MouseState,
@@ -180,6 +181,9 @@ export class ChartEngine {
    * Registered drawing tool modules.
    */
   public _drawingModules: any;
+
+  /** Sparse, timestamp-anchored annotations rendered above chart series. */
+  public _markers: ChartMarker[];
 
   /**
    * Indicates whether pointer input is currently owned by another interaction.
@@ -377,6 +381,8 @@ export class ChartEngine {
     this._liveMode = false;
 
     this._drawingModules = new Map();
+
+    this._markers = [];
 
     this._pointerClaimed = false;
 

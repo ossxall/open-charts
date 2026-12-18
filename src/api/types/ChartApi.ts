@@ -1,6 +1,13 @@
 import type { ChartEngine } from "../../core/ChartEngine";
 import type { ChartOptions } from "../../core/config";
-import type { AnyChartSeries, AnySeriesDefinition } from "../../core/types";
+import type {
+  AnyChartSeries,
+  AnySeriesDefinition,
+  ChartMarker,
+  ChartMarkerPosition,
+  ChartMarkerShape,
+  ChartMarkerVariant,
+} from "../../core/types";
 import { _assertSeriesTimeAlignment } from "../../core/_assertSeriesTimeAlignment";
 import { _applyOptions } from "../_applyOptions";
 import { _destroy } from "../_detroy";
@@ -27,6 +34,63 @@ export class ChartApi {
    */
   public addSeries(def: AnySeriesDefinition): AnyChartSeries {
     return addSeries(this.engine, def);
+  }
+
+  /**
+   * Replaces the chart's sparse marker annotations.
+   *
+   * Marker timestamps must match points in the primary series. Markers are
+   * drawn in the annotation layer and do not affect automatic price scaling.
+   */
+  public setMarkers(markers: readonly ChartMarker[]): void {
+    if (!Array.isArray(markers)) {
+      throw new TypeError("Chart markers must be provided as an array");
+    }
+
+    const ids = new Set<string>();
+    const nextMarkers = markers.map((marker) => {
+      if (
+        !marker ||
+        typeof marker.id !== "string" ||
+        marker.id.trim().length === 0 ||
+        ids.has(marker.id) ||
+        typeof marker.time !== "number" ||
+        !Number.isFinite(marker.time) ||
+        !isMarkerPosition(marker.position) ||
+        !isMarkerShape(marker.shape) ||
+        typeof marker.color !== "string" ||
+        marker.color.trim().length === 0 ||
+        (marker.label !== undefined && typeof marker.label !== "string") ||
+        (marker.group !== undefined && typeof marker.group !== "string") ||
+        (marker.variant !== undefined && !isMarkerVariant(marker.variant)) ||
+        (marker.price !== undefined &&
+          (typeof marker.price !== "number" ||
+            !Number.isFinite(marker.price))) ||
+        (marker.offset !== undefined &&
+          (typeof marker.offset !== "number" ||
+            !Number.isFinite(marker.offset))) ||
+        (marker.position === "atPrice" &&
+          (typeof marker.price !== "number" ||
+            !Number.isFinite(marker.price)))
+      ) {
+        throw new TypeError(`Invalid chart marker${marker?.id ? ` '${marker.id}'` : ""}`);
+      }
+
+      ids.add(marker.id);
+      return { ...marker };
+    });
+
+    nextMarkers.sort(
+      (left, right) =>
+        left.time - right.time || left.id.localeCompare(right.id),
+    );
+    this.engine._markers = nextMarkers;
+    this.engine.drawingsDirty = true;
+  }
+
+  /** Removes every chart marker. */
+  public clearMarkers(): void {
+    this.setMarkers([]);
   }
 
   /**
@@ -119,4 +183,21 @@ export class ChartApi {
   public destroy() {
     _destroy(this.engine);
   }
+}
+
+function isMarkerPosition(value: unknown): value is ChartMarkerPosition {
+  return value === "aboveBar" || value === "belowBar" || value === "atPrice";
+}
+
+function isMarkerShape(value: unknown): value is ChartMarkerShape {
+  return (
+    value === "arrowUp" ||
+    value === "arrowDown" ||
+    value === "circle" ||
+    value === "diamond"
+  );
+}
+
+function isMarkerVariant(value: unknown): value is ChartMarkerVariant {
+  return value === "filled" || value === "outline";
 }
