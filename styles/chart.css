@@ -1,5 +1,5 @@
 /*
- * Base layout styles required by open-charts.
+ * Complete default presentation for open-charts' generated DOM.
  * Import `open-charts/style.css` in the consuming application.
  * SPDX-License-Identifier: GPL-3.0-only
  */
@@ -14,6 +14,18 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+  box-sizing: border-box;
+  background: var(--open-charts-background, var(--bg, #111214));
+  color: var(--open-charts-text-color, var(--text, #e7e8ea));
+  font-family:
+    var(--open-charts-font-family, var(--fontFamily, Inter, system-ui, sans-serif));
+  font-size: var(--open-charts-font-size, var(--fontSizeNormal, 12px));
+  line-height: 1.4;
+}
+
+.open-charts-root *,
+.open-charts-root *::before,
+.open-charts-root *::after {
   box-sizing: border-box;
 }
 
@@ -57,8 +69,8 @@
   height: 24px;
   flex-shrink: 0;
   border-top: 1px solid
-    var(--open-charts-border-color, rgba(127, 127, 127, 0.35));
-  background: var(--open-charts-time-axis-background, transparent);
+    var(--open-charts-border-color, var(--grid, rgba(127, 127, 127, 0.35)));
+  background: var(--open-charts-axis-background, var(--bg2, #111214));
 }
 
 .open-charts-root .open-charts-time-axis canvas {
@@ -71,14 +83,20 @@
   position: relative;
   height: 1px;
   flex-shrink: 0;
-  background: var(--open-charts-scrollbar-background, rgba(127, 127, 127, 0.2));
+  background: var(
+    --open-charts-scrollbar-background,
+    color-mix(in srgb, var(--grid, #7f7f7f) 45%, transparent)
+  );
 }
 
 .open-charts-root .open-charts-scrollthumb {
   position: absolute;
   height: 1px;
   border-radius: 2px;
-  background: var(--open-charts-scrollthumb-background, rgba(127, 127, 127, 0.5));
+  background: var(
+    --open-charts-scrollthumb-background,
+    color-mix(in srgb, var(--text, #e7e8ea) 35%, transparent)
+  );
 }
 
 .open-charts-root .open-charts-legend {
@@ -89,6 +107,8 @@
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
+  max-width: calc(100% - 1.5rem);
+  color: var(--open-charts-text-color, var(--text, #e7e8ea));
   pointer-events: none;
 }
 
@@ -97,9 +117,17 @@
   display: flex;
   align-items: center;
   gap: 0.25rem;
+  min-width: 0;
+  font-size: var(--fontSizeNormal, 12px);
 }
 
 .open-charts-root .chart-legend-symbol {
+  overflow: hidden;
+  color: var(--open-charts-text-color, var(--text, #e7e8ea));
+  font-size: var(--fontSizeLarge, 16px);
+  font-weight: 500;
+  line-height: 1.2;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -111,13 +139,113 @@
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
+  max-width: calc(100% - 1.5rem);
   pointer-events: none;
+}
+
+.open-charts-root.open-charts--legend-hidden .open-charts-indicators {
+  top: 0.5rem;
 }
 
 .open-charts-root .chart-indicators-item {
   display: flex;
   align-items: center;
   gap: 0.25rem;
+  min-width: 0;
+  color: var(--open-charts-text-color, var(--text, #e7e8ea));
+  font-size: var(--fontSizeNormal, 12px);
+  pointer-events: auto;
+}
+
+.open-charts-root .chart-indicators-item-name {
+  margin-right: 0.25rem;
+  color: var(--open-charts-muted-color, var(--textDim, #9b9ea3));
+  font-size: var(--fontSizeNormal, 12px);
+  white-space: nowrap;
+}
+
+.open-charts-root .chart-indicators-item-legend {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.open-charts-root .chart-indicators-item-label,
+.open-charts-root .chart-indicators-item-value {
+  font-size: var(--fontSizeNormal, 12px);
+}
+
+.open-charts-root .chart-indicators-item-label {
+  color: var(--open-charts-muted-color, var(--textDim, #9b9ea3));
+}
+
+.open-charts-root .chart-indicators-item-move-up,
+.open-charts-root .chart-indicators-item-move-down,
+.open-charts-root .chart-indicators-item-settings,
+.open-charts-root .chart-indicators-item-delete {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 0.25rem;
+  background: var(--open-charts-control-background, transparent);
+  color: var(--open-charts-control-color, var(--textDim, #9b9ea3));
+  cursor: pointer;
+  opacity: 0.72;
+  pointer-events: auto;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease,
+    opacity 120ms ease;
+}
+
+.open-charts-root .chart-indicators-item-move-up svg,
+.open-charts-root .chart-indicators-item-move-down svg,
+.open-charts-root .chart-indicators-item-settings svg,
+.open-charts-root .chart-indicators-item-delete svg {
+  display: block;
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.open-charts-root .chart-indicators-item-move-up:hover:not(:disabled),
+.open-charts-root .chart-indicators-item-move-down:hover:not(:disabled),
+.open-charts-root .chart-indicators-item-settings:hover:not(:disabled),
+.open-charts-root .chart-indicators-item-delete:hover:not(:disabled) {
+  border-color: var(--open-charts-control-border, var(--grid, #45484d));
+  background: var(
+    --open-charts-control-hover-background,
+    var(--bg3, #191a1c)
+  );
+  color: var(--open-charts-accent, var(--accent, #2962ff));
+  opacity: 1;
+}
+
+.open-charts-root .chart-indicators-item-move-up:disabled,
+.open-charts-root .chart-indicators-item-move-down:disabled {
+  cursor: default;
+  opacity: 0.3;
+}
+
+.open-charts-root .chart-indicators-item-delete:hover:not(:disabled) {
+  color: var(--open-charts-danger-color, var(--bear, #f23645));
+}
+
+.open-charts-root .chart-indicators-item-move-up:focus-visible,
+.open-charts-root .chart-indicators-item-move-down:focus-visible,
+.open-charts-root .chart-indicators-item-settings:focus-visible,
+.open-charts-root .chart-indicators-item-delete:focus-visible,
+.open-charts-root .open-charts-crosshair-plus-btn:focus-visible {
+  outline: 2px solid var(--open-charts-accent, var(--accent, #2962ff));
+  outline-offset: 2px;
 }
 
 .open-charts-root .chart-overlay-ui {
@@ -133,11 +261,22 @@
   height: 18px;
   align-items: center;
   justify-content: center;
+  padding: 0;
   border: 0;
-  border-bottom-left-radius: 4px;
-  border-top-left-radius: 4px;
-  background: var(--open-charts-button-background, #444);
-  color: var(--open-charts-button-color, #fff);
+  border-radius: 0 4px 4px 0;
+  background: var(--open-charts-button-background, var(--bg3, #191a1c));
+  color: var(--open-charts-button-color, var(--text, #e7e8ea));
+  font: inherit;
+  line-height: 1;
   cursor: pointer;
   pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .open-charts-root .chart-indicators-item-move-up,
+  .open-charts-root .chart-indicators-item-move-down,
+  .open-charts-root .chart-indicators-item-settings,
+  .open-charts-root .chart-indicators-item-delete {
+    transition: none;
+  }
 }

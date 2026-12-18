@@ -8,16 +8,31 @@ Designed from the ground up for professional trading applications, the engine fo
 
 ## Styles
 
-The package provides the base layout styles required by the chart. Import them
-from your application entry point; they are not injected automatically:
+The package provides the layout and default UI styles for the chart. Import
+them from your application entry point; they are not injected automatically:
 
 ```ts
 import "open-charts/style.css";
 ```
 
-The stylesheet handles the chart's internal layout. Set a size on the element
-passed to `createChart()` and add any application-specific colors or theme
-overrides in your own styles.
+The host element passed to `createChart()` must have a defined size. Customize
+the default theme with CSS variables on that host, or add selector overrides
+after the package stylesheet:
+
+```css
+.my-chart {
+  --open-charts-background: #111827;
+  --open-charts-text-color: #e5e7eb;
+  --open-charts-muted-color: #9ca3af;
+  --open-charts-border-color: #374151;
+  --open-charts-axis-background: #111827;
+  --open-charts-accent: #60a5fa;
+}
+
+.my-chart .open-charts-root .open-charts-time-axis {
+  height: 32px;
+}
+```
 
 ---
 
