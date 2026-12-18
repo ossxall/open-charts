@@ -83,20 +83,14 @@
   position: relative;
   height: 1px;
   flex-shrink: 0;
-  background: var(
-    --open-charts-scrollbar-background,
-    color-mix(in srgb, var(--grid, #7f7f7f) 45%, transparent)
-  );
+  background: var(--open-charts-scrollbar-background, transparent);
 }
 
 .open-charts-root .open-charts-scrollthumb {
   position: absolute;
   height: 1px;
   border-radius: 2px;
-  background: var(
-    --open-charts-scrollthumb-background,
-    color-mix(in srgb, var(--text, #e7e8ea) 35%, transparent)
-  );
+  background: var(--open-charts-scrollthumb-background, transparent);
 }
 
 .open-charts-root .open-charts-legend {
