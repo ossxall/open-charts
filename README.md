@@ -204,6 +204,7 @@ Optimizations include:
 * Incremental redraws
 * Adaptive label generation
 * Minimal allocations
+* Automatic host resizing and device-pixel-ratio updates
 
 ---
 

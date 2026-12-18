@@ -205,6 +205,9 @@ export class ChartEngine {
    */
   public _abortController: AbortController;
 
+  /** Observes host size changes and is disconnected during destruction. */
+  public _resizeObserver: ResizeObserver | null;
+
   /**
    * Floating UI containers.
    */
@@ -377,6 +380,8 @@ export class ChartEngine {
     this.chartW = 0;
 
     this._abortController = new AbortController();
+
+    this._resizeObserver = null;
 
     this._eventBus = new ChartEventBus();
 

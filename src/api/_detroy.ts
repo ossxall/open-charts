@@ -6,6 +6,8 @@ export function _destroy(engine: ChartEngine) {
   if (engine._rafId) cancelAnimationFrame(engine._rafId);
 
   engine._abortController.abort();
+  engine._resizeObserver?.disconnect();
+  engine._resizeObserver = null;
 
   engine._drawingModules.forEach((handle: any) => handle.destroy());
   engine._drawingModules.clear();

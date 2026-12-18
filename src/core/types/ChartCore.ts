@@ -63,20 +63,19 @@ export class ChartCore {
    * layout, updates pane geometry, recalculates the drawable chart width,
    * validates the viewport, and schedules a full redraw.
    *
-   * This function should be called whenever:
+   * The engine observes host-size and device-pixel-ratio changes
+   * automatically. Call this method manually when the chart becomes visible
+   * again after being laid out at zero size, or when the host layout changes
+   * without a resize notification.
    *
-   * - The window is resized.
-   * - The chart container changes size.
-   * - The device pixel ratio changes.
    */
   public resize(): void {
     _resize(this.engine);
   }
 
   /**
-   * Registers all user interaction and lifecycle event handlers
-   * required by the chart, including mouse, touch, scrolling,
-   * zooming, panning, scrollbar dragging, and window resizing.
+   * Registers user interaction handlers and observes host-size and
+   * device-pixel-ratio changes required to keep chart canvases synchronized.
    */
   public bindEvents(): void {
     _bindEvents(this.engine);

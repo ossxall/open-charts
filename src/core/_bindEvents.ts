@@ -1,8 +1,8 @@
 import { SCROLL_ZOOM_FACTOR, MIN_BAR_W, MAX_BAR_W } from "./config";
-import { _resize } from "./_resize";
 import { _updateScrollThumb } from "../timeScale/_updateScrollThumb";
 import type { ChartEngine } from "./ChartEngine";
 import { DragMode, HoverArea } from "./types";
+import { _observeResize } from "./_observeResize";
 
 function hasChartLayout(engine: ChartEngine): boolean {
   return Boolean(engine.panes.main && engine.panes.scale && engine.panes.time);
@@ -573,13 +573,5 @@ export function _bindEvents(engine: ChartEngine) {
     { signal: engine._abortController.signal },
   );
 
-  // Recalculate chart layout when the browser window is resized.
-  window.addEventListener(
-    "resize",
-    () => {
-      _resize(engine);
-      engine.dirty = true;
-    },
-    { signal: engine._abortController.signal },
-  );
+  _observeResize(engine);
 }
