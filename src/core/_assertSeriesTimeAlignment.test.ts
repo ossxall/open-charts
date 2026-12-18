@@ -14,9 +14,13 @@ function createSeries(id: string, times: number[]): TestSeries {
   };
 }
 
-function createEngine(series: TestSeries[]): ChartEngine {
+function createEngine(
+  series: TestSeries[],
+  primaryId: string | null = null,
+): ChartEngine {
   return {
     _series: new Map(series.map((entry) => [entry.def.id, entry])),
+    _primarySeriesId: primaryId,
   } as unknown as ChartEngine;
 }
 
@@ -38,6 +42,20 @@ test("rejects a series whose timestamps differ from the primary timeline", () =>
 
   expect(() => _assertSeriesTimeAlignment(engine)).toThrow(
     /Series "indicator" timestamp at index 1/,
+  );
+});
+
+test("validates against the selected primary rather than registry order", () => {
+  const engine = createEngine(
+    [
+      createSeries("overlay", [10, 20]),
+      createSeries("ohlc", [10, 21]),
+    ],
+    "ohlc",
+  );
+
+  expect(() => _assertSeriesTimeAlignment(engine)).toThrow(
+    /Series "overlay" timestamp at index 1/,
   );
 });
 

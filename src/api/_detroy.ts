@@ -19,4 +19,5 @@ export function _destroy(engine: ChartEngine) {
   }
 
   engine._series.clear();
+  engine._primarySeriesId = null;
 }

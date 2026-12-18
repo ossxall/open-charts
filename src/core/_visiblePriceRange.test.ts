@@ -51,12 +51,15 @@ function createEngine(
     max?: number;
     viewStart?: number;
     viewEnd?: number;
+    primaryIndex?: number;
   } = {},
 ): ChartEngine {
   return {
     _series: new Map(
       series.map((entry, index) => [String(index), entry]),
     ),
+    _primarySeriesId:
+      options.primaryIndex == null ? null : String(options.primaryIndex),
     priceViewport: {
       auto: options.auto ?? true,
       min: options.min ?? 0,
@@ -100,6 +103,20 @@ test("uses primary OHLC values as the fallback over the visible window", () => {
 
   const range = _visiblePriceRange(
     createEngine([primary], { viewStart: 1, viewEnd: 2 }),
+  );
+
+  expect(range.lo).toBeCloseTo(9.4);
+  expect(range.hi).toBeCloseTo(20.6);
+});
+
+test("uses the explicitly selected primary even when it is not first in the registry", () => {
+  const overlay = createSeries([{ time: 1 }], {
+    enabled: false,
+  });
+  const primary = createSeries([{ time: 1, low: 10, high: 20 }]);
+
+  const range = _visiblePriceRange(
+    createEngine([overlay, primary], { primaryIndex: 1 }),
   );
 
   expect(range.lo).toBeCloseTo(9.4);

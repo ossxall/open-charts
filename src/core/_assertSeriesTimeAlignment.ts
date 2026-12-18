@@ -1,4 +1,5 @@
 import type { ChartEngine } from "./ChartEngine";
+import { _primarySeries } from "./_primarySeries";
 
 /**
  * Verifies that every populated series uses the primary series' ordered
@@ -9,7 +10,7 @@ import type { ChartEngine } from "./ChartEngine";
  */
 export function _assertSeriesTimeAlignment(engine: ChartEngine): void {
   const series = [...engine._series.values()];
-  const primary = series[0];
+  const primary = _primarySeries(engine);
   if (!primary) return;
 
   const populatedSeries = series.filter((entry) => entry.data.length > 0);
@@ -24,7 +25,8 @@ export function _assertSeriesTimeAlignment(engine: ChartEngine): void {
 
   _assertStrictlyIncreasingTimestamps(primary.def.id, primary.data);
 
-  for (const entry of series.slice(1)) {
+  for (const entry of series) {
+    if (entry === primary) continue;
     if (entry.data.length === 0) continue;
 
     _assertStrictlyIncreasingTimestamps(entry.def.id, entry.data);

@@ -1,4 +1,5 @@
 import type { ChartEngine } from "./ChartEngine";
+import { _primarySeries } from "./_primarySeries";
 
 export type PriceRange = {
   lo: number;
@@ -15,7 +16,7 @@ export function _visiblePriceRange(engine: ChartEngine): PriceRange {
   }
 
   const series = [...engine._series.values()];
-  const primary = series[0];
+  const primary = _primarySeries(engine);
 
   if (!primary?.data.length) {
     return { lo: 0, hi: 1 };

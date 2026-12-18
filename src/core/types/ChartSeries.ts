@@ -18,6 +18,7 @@ import type { ChartEngine } from "../ChartEngine";
 import type { MainPane } from "./ChartPanes";
 import type { LegendItem } from "./LegendItem";
 import type { PriceTag } from "./PriceTag";
+import { _primarySeries } from "../_primarySeries";
 import {
   _isParamDescriptor,
   _resolveParamValue,
@@ -733,7 +734,12 @@ export class ChartSeries<
       return;
     }
 
+    const wasPrimary = _primarySeries(this.engine) === this;
     this.engine._series.delete(this.def.id);
+    if (wasPrimary) {
+      this.engine._primarySeriesId =
+        this.engine._series.keys().next().value ?? null;
+    }
     this.engine.dirty = true;
     this.engine.timeAxisDirty = true;
     this.engine.overlayDirty = true;

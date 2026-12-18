@@ -25,6 +25,7 @@ import { _resize } from "./_resize";
 import { _bindEvents } from "./_bindEvents";
 import { _updateScrollThumb } from "../timeScale/_updateScrollThumb";
 import { _visiblePriceRange } from "./_visiblePriceRange";
+import { _primarySeries } from "./_primarySeries";
 import { _renderPriceScale } from "../render/_renderPriceScale";
 import { _renderTimeAxis } from "../render/_renderTimeAxis";
 import { _timeGridStep } from "../render/_timeGridStep";
@@ -99,6 +100,9 @@ export class ChartEngine {
    * Map<id, { def, values, enabled }>
    */
   public _series: Map<string, AnyChartSeries>;
+
+  /** ID of the series that defines the chart's canonical timeline. */
+  public _primarySeriesId: string | null;
 
   /**
    * Indicates whether the process is currently running.
@@ -330,6 +334,8 @@ export class ChartEngine {
 
     this._series = new Map<string, AnyChartSeries>();
 
+    this._primarySeriesId = null;
+
     this._running = false;
 
     this._rendering = false;
@@ -437,7 +443,7 @@ export class ChartEngine {
   }
 
   get data() {
-    return this._series.values().next().value?.data || [];
+    return _primarySeries(this)?.data ?? [];
   }
 
   /**
@@ -449,11 +455,11 @@ export class ChartEngine {
    * @returns Bar interval in seconds.
    */
   public get interval(): number {
-    return this._series.values().next().value?.interval || 0;
+    return _primarySeries(this)?.interval ?? 0;
   }
 
   get primarySeries(): AnyChartSeries {
-    return this._series.values().next().value!;
+    return _primarySeries(this)!;
   }
 
   /**

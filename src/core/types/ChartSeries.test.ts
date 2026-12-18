@@ -16,6 +16,7 @@ function createEngine() {
   };
 
   const engine = {
+    _primarySeriesId: null,
     hasData: false,
     viewStart: 0,
     viewEnd: 0,
@@ -310,12 +311,14 @@ test("destroy keeps hasData true while another series still has data", () => {
   engine._series = new Map();
   engine._series.set(first.def.id, first);
   engine._series.set(second.def.id, second);
+  engine._primarySeriesId = first.def.id;
   engine.hasData = true;
 
   first.destroy();
 
   expect(engine.hasData).toBe(true);
   expect(engine._series.get("second")).toBe(second);
+  expect(engine._primarySeriesId).toBe(second.def.id);
   expect(state.resetCalls).toBe(0);
 });
 
@@ -326,12 +329,14 @@ test("destroy resets the viewport when the last populated series is removed", ()
   series.data = [{ time: 1, value: 10 }];
   engine._series = new Map();
   engine._series.set(def.id, series);
+  engine._primarySeriesId = def.id;
   engine.hasData = true;
   engine.priceViewport.auto = false;
 
   series.destroy();
 
   expect(engine.hasData).toBe(false);
+  expect(engine._primarySeriesId).toBe(null);
   expect(engine.priceViewport.auto).toBe(true);
   expect(engine.linkedCrosshairIndex).toBe(null);
   expect(state.resetCalls).toBe(1);

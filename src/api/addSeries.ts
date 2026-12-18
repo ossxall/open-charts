@@ -45,6 +45,9 @@ export function addSeries<
   // Register the series using its unique identifier.
   //
   engine._series.set(def.id, entry);
+  if (engine._primarySeriesId == null) {
+    engine._primarySeriesId = def.id;
+  }
   //
   // Emit the event to UI subscribers.
   //
