@@ -299,8 +299,9 @@ export function _updateIndicatorLegend(
         </button>
       `;
 
-      item.addEventListener("click", () => {
-        // engine.api?.toggleSeries(def.id);
+      item.addEventListener("click", (event) => {
+        if ((event.target as HTMLElement).closest("button")) return;
+        engine.api.toggleSeries(def.id);
       });
 
       container.appendChild(item);

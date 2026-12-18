@@ -46,3 +46,30 @@ test("getSeriesList returns a snapshot of the registry", () => {
   expect(snapshot).toEqual([first]);
   expect(api.getSeriesList()).toHaveLength(2);
 });
+
+test("visibility methods use the series lifecycle and handle missing IDs", () => {
+  const series: {
+    enabled: boolean;
+    setVisible: (value: boolean) => void;
+  } = {
+    enabled: false,
+    setVisible: () => {},
+  };
+  series.setVisible = vi.fn((value: boolean) => {
+    series.enabled = value;
+  });
+  const engine = {
+    _series: new Map([["indicator", series]]),
+  } as unknown as ChartEngine;
+  const api = new ChartApi(engine);
+
+  expect(api.isSeriesVisible("indicator")).toBe(false);
+  expect(api.toggleSeries("indicator")).toBe(true);
+  expect(series.setVisible).toHaveBeenCalledWith(true);
+  expect(api.isSeriesVisible("indicator")).toBe(true);
+  expect(api.setSeriesVisible("indicator", false)).toBe(true);
+  expect(series.setVisible).toHaveBeenLastCalledWith(false);
+  expect(api.isSeriesVisible("indicator")).toBe(false);
+  expect(api.toggleSeries("missing")).toBe(false);
+  expect(api.setSeriesVisible("missing", true)).toBe(false);
+});

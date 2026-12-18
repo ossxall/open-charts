@@ -48,6 +48,37 @@ export class ChartApi {
   }
 
   /**
+   * Sets a series' visibility through its lifecycle method.
+   *
+   * @returns Whether a matching series was found.
+   */
+  public setSeriesVisible(id: string, visible: boolean): boolean {
+    const series = this.getSeries(id);
+    if (!series) return false;
+
+    series.setVisible(visible);
+    return true;
+  }
+
+  /**
+   * Toggles a series' visibility.
+   *
+   * @returns Whether a matching series was found.
+   */
+  public toggleSeries(id: string): boolean {
+    const series = this.getSeries(id);
+    if (!series) return false;
+
+    series.setVisible(!series.enabled);
+    return true;
+  }
+
+  /** Returns whether the registered series is visible. */
+  public isSeriesVisible(id: string): boolean {
+    return this.getSeries(id)?.enabled ?? false;
+  }
+
+  /**
    * Removes a series through its lifecycle method so pending work, chart
    * state, and subscribers are updated consistently.
    *

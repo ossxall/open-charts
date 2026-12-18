@@ -300,6 +300,25 @@ test("upsert does not duplicate values when compute aliases the source data", ()
   expect(updateIncremental).not.toHaveBeenCalled();
 });
 
+test("setVisible invalidates rendering and emits only when visibility changes", () => {
+  const { engine, state } = createEngine();
+  const { def } = createDefinition();
+  const series = new ChartSeries(engine, def, {});
+
+  series.setVisible(false);
+  series.setVisible(false);
+
+  expect(series.enabled).toBe(false);
+  expect(engine.dirty).toBe(true);
+  expect(state.emitted).toEqual([
+    expect.objectContaining({
+      type: "series:visibility",
+      seriesId: def.id,
+      visible: false,
+    }),
+  ]);
+});
+
 test("destroy keeps hasData true while another series still has data", () => {
   const { engine, state } = createEngine();
   const { def: firstDef } = createDefinition();
