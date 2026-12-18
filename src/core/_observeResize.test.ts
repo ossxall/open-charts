@@ -45,6 +45,7 @@ test("observes the chart host and re-arms the DPR watcher after a change", () =>
   const host = {} as HTMLElement;
   const engine = {
     area: host,
+    rootEl: host,
     _abortController: new AbortController(),
     _resizeObserver: null,
     dirty: false,
