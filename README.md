@@ -6,6 +6,21 @@ Designed from the ground up for professional trading applications, the engine fo
 
 ---
 
+## Styles
+
+The package provides the base layout styles required by the chart. Import them
+from your application entry point; they are not injected automatically:
+
+```ts
+import "open-charts/style.css";
+```
+
+The stylesheet handles the chart's internal layout. Set a size on the element
+passed to `createChart()` and add any application-specific colors or theme
+overrides in your own styles.
+
+---
+
 ## Features
 
 * High-performance Canvas renderer

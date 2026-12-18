@@ -12,14 +12,18 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./style.css": "./styles/chart.css",
     "./visual": {
       "types": "./visual/index.d.ts",
       "import": "./visual/index.js"
     }
   },
-  "sideEffects": false,
+  "sideEffects": [
+    "./styles/chart.css"
+  ],
   "files": [
     "dist",
+    "styles",
     "visual"
   ],
   "engines": {

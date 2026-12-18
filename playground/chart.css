@@ -378,13 +378,13 @@ canvas.pricescale-canvas {
   align-items: center;
   display: flex;
   gap: 0.25rem;
-  font-size: var(--fontSizeNormal);
+  font-size: var(--fontSizeSmall);
 }
 
 .chart-legend-symbol {
   white-space: nowrap;
   color: var(--text);
-  font-size: var(--fontSizeLarge);
+  font-size: var(--fontSizeSmall);
 }
 
 .open-charts-indicators {
@@ -407,18 +407,18 @@ canvas.pricescale-canvas {
 }
 
 .chart-indicators-item-name {
-  font-size: var(--fontSizeNormal);
+  font-size: var(--fontSizeSmall);
   color: var(--text);
   margin-right: 0.25rem;
 }
 
 .chart-indicators-item-label {
-  font-size: var(--fontSizeNormal);
+  font-size: var(--fontSizeSmall);
   color: var(--text);
 }
 
 .chart-indicators-item-value {
-  font-size: var(--fontSizeNormal);
+  font-size: var(--fontSizeSmall);
   color: var(--text);
 }
 
