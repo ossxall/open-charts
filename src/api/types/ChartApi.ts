@@ -30,6 +30,24 @@ export class ChartApi {
   }
 
   /**
+   * Returns a registered series by ID.
+   *
+   * @param id Series identifier.
+   * @returns The series, or `null` when it is not registered.
+   */
+  public getSeries(id: string): AnyChartSeries | null {
+    return this.engine._series.get(id) ?? null;
+  }
+
+  /**
+   * Returns a snapshot of the currently registered series.
+   * Mutating the returned array does not change the chart registry.
+   */
+  public getSeriesList(): readonly AnyChartSeries[] {
+    return [...this.engine._series.values()];
+  }
+
+  /**
    * Removes a series through its lifecycle method so pending work, chart
    * state, and subscribers are updated consistently.
    *

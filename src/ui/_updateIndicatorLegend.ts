@@ -1,5 +1,4 @@
 import type { ChartEngine } from "../core/ChartEngine";
-import type { AnyChartSeries } from "../core/types";
 import { _openSeriesSettings } from "./_openSeriesSettings";
 
 const GEAR_ICON = `
@@ -101,7 +100,7 @@ function _bindSettingsDelegation(
       if (settingsTarget && settingsTarget.dataset.seriesId) {
         event.stopPropagation();
 
-        const series = engine._series.get(settingsTarget.dataset.seriesId);
+        const series = engine.api.getSeries(settingsTarget.dataset.seriesId);
 
         if (series) {
           _openSeriesSettings(engine, series);
@@ -202,7 +201,8 @@ export function _updateIndicatorLegend(
 
   _bindSettingsDelegation(engine, container);
 
-  const seriesIds = new Set(engine._series.keys());
+  const seriesList = engine.api.getSeriesList();
+  const seriesIds = new Set(seriesList.map((series) => series.def.id));
   let structureChanged = false;
 
   container
@@ -218,7 +218,7 @@ export function _updateIndicatorLegend(
       }
     });
 
-  engine._series.forEach((series: AnyChartSeries) => {
+  seriesList.forEach((series) => {
     const { def, enabled, data, values } = series;
 
     const id = `chart-indicators-item-${def.id}`;
