@@ -2,10 +2,10 @@ import type { ChartEngine } from "./ChartEngine";
 
 /**
  * Applies configured values as CSS custom properties
- * on the document root element.
+ * to this chart instance's root element.
  */
 export function _loadCssVariables(engine: ChartEngine): void {
-  const root: HTMLElement = document.documentElement;
+  const root: HTMLElement = engine.rootEl;
 
   // Colors
   if (engine.options.colors) {

@@ -11,33 +11,48 @@ import type { ChartEngine } from "./ChartEngine";
  * - Debug/status bar
  */
 export function _buildLayout(engine: ChartEngine): void {
-  const chartArea: HTMLElement = engine.area;
+  const root = document.createElement("div");
+  root.className = "open-charts-root";
+  Object.assign(root.style, {
+    position: "relative",
+    display: "flex",
+    flexDirection: "column",
+    flex: "1 1 0%",
+    width: "100%",
+    height: "100%",
+    minWidth: "0",
+    minHeight: "0",
+    overflow: "hidden",
+    boxSizing: "border-box",
+  });
 
-  // Create the complete chart DOM structure.
-  chartArea.innerHTML = `
-    <div class="pane" id="pane-main">
-      <canvas class="chart-canvas" id="canvas-main"></canvas>
-      <canvas class="drawings-canvas" id="canvas-drawings"></canvas>
-      <canvas class="pricescale-canvas" id="canvas-pricescale"></canvas>
-      <canvas class="overlay-canvas" id="canvas-overlay"></canvas>
+  root.innerHTML = `
+    <div class="pane open-charts-pane-main">
+      <canvas class="chart-canvas open-charts-canvas-main"></canvas>
+      <canvas class="drawings-canvas open-charts-canvas-drawings"></canvas>
+      <canvas class="pricescale-canvas open-charts-canvas-pricescale"></canvas>
+      <canvas class="overlay-canvas open-charts-canvas-overlay"></canvas>
     </div>
 
-    <div id="time-axis">
-      <canvas class="time-canvas" id="canvas-time"></canvas>
+    <div class="open-charts-time-axis">
+      <canvas class="time-canvas open-charts-canvas-time"></canvas>
     </div>
 
-    <div id="scrollbar">
-      <div id="scrollthumb"></div>
+    <div class="open-charts-scrollbar">
+      <div class="open-charts-scrollthumb"></div>
     </div>
 
-    <div id="chart-legend"></div>
+    <div class="open-charts-legend"></div>
     
-    <div id="chart-indicators"></div>
+    <div class="open-charts-indicators"></div>
 
     <div class="chart-overlay-ui">
-      <button id="crosshair-plus-btn">
+      <button class="open-charts-crosshair-plus-btn">
         +
       </button>
     </div>
   `;
+
+  engine.area.append(root);
+  engine.rootEl = root;
 }

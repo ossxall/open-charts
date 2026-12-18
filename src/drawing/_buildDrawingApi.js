@@ -1,6 +1,6 @@
 export function _buildDrawingApi() {
   const engine = this;
-  const area = this.area;
+  const area = this.rootEl;
 
   return {
     get canvas() {
@@ -57,7 +57,7 @@ export function _buildDrawingApi() {
 
     claimPointer(v) {
       engine._pointerClaimed = !!v;
-      this.area.style.cursor = v ? "crosshair" : "";
+      area.style.cursor = v ? "crosshair" : "";
     },
 
     // Suscripción normalizada a eventos del chart area

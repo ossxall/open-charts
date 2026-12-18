@@ -10,7 +10,7 @@ import type { ChartEngine } from "../core/ChartEngine";
  * @param engine Chart engine instance.
  */
 export function _buildLegend(engine: ChartEngine) {
-  engine.area.classList.toggle(
+  engine.rootEl.classList.toggle(
     "open-charts--legend-hidden",
     !engine.options.showLegend,
   );
@@ -18,13 +18,15 @@ export function _buildLegend(engine: ChartEngine) {
   if (!engine.options.showLegend) return;
 
   let legendContainer: HTMLDivElement | null =
-    engine.legendDiv.querySelector<HTMLDivElement>("#chart-legend-content");
+    engine.legendDiv.querySelector<HTMLDivElement>(
+      ".open-charts-legend-content",
+    );
 
   const content: string = `<span class="chart-legend-item"><span class="chart-legend-symbol">${engine.options.legend}</span></span>`;
 
   if (!legendContainer) {
     legendContainer = document.createElement("div");
-    legendContainer.id = "chart-legend-content";
+    legendContainer.className = "open-charts-legend-content";
     engine.legendDiv.appendChild(legendContainer);
   }
 

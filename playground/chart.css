@@ -255,13 +255,26 @@ small	12px
   border: 1px solid transparent;
 }
 
+.chart-area > .open-charts-root {
+  position: relative;
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
 /* ── PANES ── */
 .pane {
   position: relative;
   overflow: hidden;
   flex-shrink: 0;
 }
-#pane-main {
+.open-charts-pane-main {
   flex: 1;
 }
 
@@ -292,21 +305,21 @@ canvas.overlay-canvas {
 }
 
 /* ── TIME AXIS ── */
-#time-axis {
+.open-charts-time-axis {
   height: 24px;
   background: var(--bg2);
   border-top: 1px solid var(--border);
   position: relative;
   flex-shrink: 0;
 }
-#time-axis canvas {
+.open-charts-time-axis canvas {
   position: absolute;
   top: 0;
   left: 0;
 }
 
 /* ── SCROLL INDICATOR ── */
-#scrollbar {
+.open-charts-scrollbar {
   height: 1px;
   background: var(--bg);
   flex-shrink: 0;
@@ -315,7 +328,7 @@ canvas.overlay-canvas {
   cursor: default;
 }
 
-#scrollthumb {
+.open-charts-scrollthumb {
   position: absolute;
   height: 1px;
   border-radius: 2px;
@@ -342,7 +355,7 @@ canvas.pricescale-canvas {
   pointer-events: none;
 }
 
-#chart-legend {
+.open-charts-legend {
   top: 0.5rem;
   gap: 1rem;
   left: 1rem;
@@ -354,7 +367,7 @@ canvas.pricescale-canvas {
   box-sizing: border-box;
 }
 
-#chart-legend-content {
+.open-charts-legend-content {
   pointer-events: none;
   align-items: center;
   display: flex;
@@ -374,7 +387,7 @@ canvas.pricescale-canvas {
   font-size: var(--fontSizeLarge);
 }
 
-#chart-indicators {
+.open-charts-indicators {
   top: 2.25rem;
   left: 1rem;
   gap: 0.5rem;
@@ -469,7 +482,7 @@ canvas.pricescale-canvas {
   pointer-events: none;
 }
 
-#crosshair-plus-btn {
+.open-charts-crosshair-plus-btn {
   position: absolute;
   width: 18px;
   height: 18px;

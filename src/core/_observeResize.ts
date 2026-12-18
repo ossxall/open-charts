@@ -16,7 +16,7 @@ export function _observeResize(engine: ChartEngine): void {
   const hasResizeObserver = typeof ResizeObserver !== "undefined";
   if (hasResizeObserver) {
     engine._resizeObserver = new ResizeObserver(resize);
-    engine._resizeObserver.observe(engine.area);
+    engine._resizeObserver.observe(engine.rootEl);
   }
 
   const canWatchDevicePixelRatio =

@@ -5,14 +5,24 @@ import type { ChartEngine } from "./ChartEngine";
  * corresponding 2D rendering contexts.
  */
 export function _grabCanvases(engine: ChartEngine): void {
-  const a: HTMLElement = engine.area;
+  const root: HTMLElement = engine.rootEl;
 
   // CANVAS
-  engine.cMain = a.querySelector("#canvas-main") as HTMLCanvasElement;
-  engine.cDrawings = a.querySelector("#canvas-drawings") as HTMLCanvasElement;
-  engine.pScale = a.querySelector("#canvas-pricescale") as HTMLCanvasElement;
-  engine.oMain = a.querySelector("#canvas-overlay") as HTMLCanvasElement;
-  engine.cTime = a.querySelector("#canvas-time") as HTMLCanvasElement;
+  engine.cMain = root.querySelector(
+    ".open-charts-canvas-main",
+  ) as HTMLCanvasElement;
+  engine.cDrawings = root.querySelector(
+    ".open-charts-canvas-drawings",
+  ) as HTMLCanvasElement;
+  engine.pScale = root.querySelector(
+    ".open-charts-canvas-pricescale",
+  ) as HTMLCanvasElement;
+  engine.oMain = root.querySelector(
+    ".open-charts-canvas-overlay",
+  ) as HTMLCanvasElement;
+  engine.cTime = root.querySelector(
+    ".open-charts-canvas-time",
+  ) as HTMLCanvasElement;
 
   // CONTEXTS
   engine.ctxMain = engine.cMain.getContext("2d") as CanvasRenderingContext2D;
@@ -24,14 +34,24 @@ export function _grabCanvases(engine: ChartEngine): void {
   engine.ctxTime = engine.cTime.getContext("2d") as CanvasRenderingContext2D;
 
   // CONTAINERS
-  engine.legendDiv = a.querySelector("#chart-legend") as HTMLElement;
-  engine.indicatorsDiv = a.querySelector("#chart-indicators") as HTMLElement;
-  engine.paneMainEl = a.querySelector("#pane-main") as HTMLElement;
-  engine.timeAxisEl = a.querySelector("#time-axis") as HTMLElement;
-  engine.scrollbarEl = a.querySelector("#scrollbar") as HTMLElement;
-  engine.scrollThumbEl = a.querySelector("#scrollthumb") as HTMLElement;
+  engine.legendDiv = root.querySelector(".open-charts-legend") as HTMLElement;
+  engine.indicatorsDiv = root.querySelector(
+    ".open-charts-indicators",
+  ) as HTMLElement;
+  engine.paneMainEl = root.querySelector(
+    ".open-charts-pane-main",
+  ) as HTMLElement;
+  engine.timeAxisEl = root.querySelector(
+    ".open-charts-time-axis",
+  ) as HTMLElement;
+  engine.scrollbarEl = root.querySelector(
+    ".open-charts-scrollbar",
+  ) as HTMLElement;
+  engine.scrollThumbEl = root.querySelector(
+    ".open-charts-scrollthumb",
+  ) as HTMLElement;
 
-  engine.crosshairPlusButton = a.querySelector(
-    "#crosshair-plus-btn",
+  engine.crosshairPlusButton = root.querySelector(
+    ".open-charts-crosshair-plus-btn",
   ) as HTMLElement;
 }

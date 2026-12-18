@@ -223,7 +223,7 @@ const mousemoveHandler = (
  * zooming, panning, scrollbar dragging, and window resizing.
  */
 export function _bindEvents(engine: ChartEngine) {
-  const area: HTMLElement = engine.area;
+  const area: HTMLElement = engine.rootEl;
 
   // Track mouse movement within the chart area.
   area.addEventListener(

@@ -84,6 +84,9 @@ export class ChartEngine {
   /** Root HTML element that hosts the chart. */
   public area: HTMLElement;
 
+  /** DOM subtree owned by this chart instance. */
+  public rootEl!: HTMLElement;
+
   public hoverArea: HoverArea;
 
   public dragMode: DragMode;
@@ -425,8 +428,8 @@ export class ChartEngine {
   }
 
   _init() {
-    this.core.loadCssVariables();
     this.core.buildLayout();
+    this.core.loadCssVariables();
     this.core.grabCanvases();
     this.core.resize();
     this.core.bindEvents();
