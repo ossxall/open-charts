@@ -30,6 +30,21 @@ export class ChartApi {
   }
 
   /**
+   * Removes a series through its lifecycle method so pending work, chart
+   * state, and subscribers are updated consistently.
+   *
+   * @param id Series identifier.
+   * @returns Whether a matching series was removed.
+   */
+  public removeSeries(id: string): boolean {
+    const series = this.engine._series.get(id);
+    if (!series) return false;
+
+    series.destroy();
+    return true;
+  }
+
+  /**
    * Applies one or more chart options.
    *
    * Only the properties provided in `newOptions` are updated; all other

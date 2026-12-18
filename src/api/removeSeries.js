@@ -1,5 +1,4 @@
 export function removeSeries(id) {
-  this._series.delete(id);
-  this.dirty = true;
+  this._series.get(id)?.destroy();
   return this;
 }

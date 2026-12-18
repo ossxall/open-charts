@@ -146,10 +146,7 @@ function _bindSettingsDelegation(
       if (deleteTarget && deleteTarget.dataset.seriesId) {
         event.stopPropagation();
 
-        const series = engine._series.get(deleteTarget.dataset.seriesId);
-
-        if (series) {
-          series.destroy();
+        if (engine.api.removeSeries(deleteTarget.dataset.seriesId)) {
           _updateIndicatorLegend(engine, -1);
         }
       }

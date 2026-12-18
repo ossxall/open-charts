@@ -28,7 +28,7 @@ export class ChartCore {
 
   /**
    * Applies configured values as CSS custom properties
-   * on the document root element.
+   * to this chart instance's root element.
    */
   public loadCssVariables(): void {
     _loadCssVariables(this.engine);
