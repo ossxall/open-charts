@@ -65,6 +65,12 @@ export interface ChartColors {
 export interface ChartOptions {
   legend: string;
   showLegend: boolean;
+  /** Text displayed as a centered chart watermark. */
+  watermark: string;
+  /** Whether the watermark is enabled. */
+  showWatermark: boolean;
+  /** Whether to keep the watermark visible when the chart has data. */
+  watermarkAlwaysVisible: boolean;
   rightPadBars: number;
   barWidth: number;
   minBarWidth: number;
@@ -81,6 +87,9 @@ export interface ChartOptions {
 export const DEFAULT_OPTIONS: ChartOptions = {
   legend: "CHART",
   showLegend: true,
+  watermark: "",
+  showWatermark: true,
+  watermarkAlwaysVisible: false,
   rightPadBars: 20,
   barWidth: DEFAULT_BAR_W,
   minBarWidth: MIN_BAR_W,

@@ -224,6 +224,9 @@ export class ChartEngine {
    */
   public legendDiv!: HTMLElement;
 
+  /** Centered chart watermark element. */
+  public watermarkDiv!: HTMLElement;
+
   /**
    * Floating UI containers.
    */

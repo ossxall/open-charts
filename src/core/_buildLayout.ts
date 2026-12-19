@@ -32,6 +32,7 @@ export function _buildLayout(engine: ChartEngine): void {
       <canvas class="drawings-canvas open-charts-canvas-drawings"></canvas>
       <canvas class="pricescale-canvas open-charts-canvas-pricescale"></canvas>
       <canvas class="overlay-canvas open-charts-canvas-overlay"></canvas>
+      <div class="open-charts-watermark" aria-hidden="true" hidden></div>
     </div>
 
     <div class="open-charts-time-axis">

@@ -40,6 +40,34 @@
   min-height: 0;
 }
 
+.open-charts-root .open-charts-watermark {
+  position: absolute;
+  top: 0;
+  right: 72px;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 1rem;
+  color: var(--open-charts-muted-color, var(--textDim, #9b9ea3));
+  font-size: clamp(1.5rem, 5vw, 3rem);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  opacity: 0.2;
+  text-align: center;
+  text-overflow: ellipsis;
+  user-select: none;
+  pointer-events: none;
+}
+
+.open-charts-root .open-charts-watermark[hidden] {
+  display: none;
+}
+
 .open-charts-root canvas.chart-canvas,
 .open-charts-root canvas.overlay-canvas,
 .open-charts-root canvas.drawings-canvas {

@@ -1,6 +1,7 @@
 import type { ChartEngine } from "../core/ChartEngine";
 import type { MainPane } from "../core/types";
 import { _drawGrid } from "./_drawGrid";
+import { _updateWatermark } from "../core/_updateWatermark";
 
 /**
  * Renders all series belonging to a specific rendering layer.
@@ -90,4 +91,6 @@ export function _renderMain(
 
   // Render foreground series.
   _renderLayer(engine, ctx, pane, priceMin, priceMax, "foreground");
+
+  _updateWatermark(engine);
 }

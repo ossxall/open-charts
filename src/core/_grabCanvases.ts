@@ -41,6 +41,9 @@ export function _grabCanvases(engine: ChartEngine): void {
   engine.paneMainEl = root.querySelector(
     ".open-charts-pane-main",
   ) as HTMLElement;
+  engine.watermarkDiv = root.querySelector(
+    ".open-charts-watermark",
+  ) as HTMLElement;
   engine.timeAxisEl = root.querySelector(
     ".open-charts-time-axis",
   ) as HTMLElement;

@@ -49,6 +49,7 @@ after the package stylesheet:
 * Multiple drawing tools
 * Crosshair
 * Live price tracking
+* Configurable centered watermark
 * Custom overlays
 * Price scale
 * Time scale
@@ -112,6 +113,23 @@ ChartEngine
 ```
 
 Every subsystem is isolated, making it easy to extend without modifying the rendering pipeline.
+
+---
+
+## Watermark
+
+Set a centered watermark with `watermark`. It is enabled by default and visible
+only while the chart has no data. Set `showWatermark` to `false` to disable it,
+or set `watermarkAlwaysVisible` to `true` to keep it visible after data is
+loaded:
+
+```ts
+chart.api.applyOptions({
+  watermark: "BTC/USD",
+  showWatermark: true,
+  watermarkAlwaysVisible: true,
+});
+```
 
 ---
 
