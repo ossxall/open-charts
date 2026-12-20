@@ -27,6 +27,7 @@ export interface IndicatorVisualEntry {
 
 export declare const INDICATOR_VISUAL_TYPE_DECLARATIONS: string;
 
+/** Returns whether a pane ID targets the main OHLC chart. */
 /** Validates and returns a normalized, serializable indicator visual config. */
 export declare function parseIndicatorVisual(
   value: unknown,
