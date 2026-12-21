@@ -15,6 +15,11 @@
 
 import { ChartEngine } from "./core/ChartEngine";
 
+export {
+  createIndicatorSeries,
+  type IndicatorPoint,
+  type IndicatorSeriesOptions,
+} from "./indicator/createIndicatorSeries";
 export type {
   AnyChartSeries,
   AnySeriesDefinition,

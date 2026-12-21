@@ -13,7 +13,7 @@
 // You should have received a copy of the GNU General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
-import { OPEN_CHARTS_COLORS } from "../../../shared/theme/colors";
+import { OPEN_CHARTS_COLORS } from "../theme/colors";
 
 export const PRICE_SCALE_W: number = 72;
 export const MIN_BAR_W: number = 1;

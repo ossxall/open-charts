@@ -5,7 +5,7 @@ import {
   _resolveParamValue,
   type ParamDescriptor,
 } from "../utils/_paramValue";
-import { COLOR_THEME } from "../../../shared/theme/colors";
+import { COLOR_THEME } from "../theme/colors";
 
 //--------------------------------------------------------------------------------------------------------------------
 //  SERIES SETTINGS MODAL

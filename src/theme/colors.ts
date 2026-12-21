@@ -1,0 +1,51 @@
+import type { ChartColors } from "../core/config";
+
+export const OPEN_CHARTS_COLORS: ChartColors = {
+  bg: "#111214",
+  bg2: "#17191d",
+  bg3: "#20242a",
+  grid: "rgba(127, 127, 127, 0.2)",
+  gridAlt: "rgba(127, 127, 127, 0.1)",
+  text: "#e7e8ea",
+  textDim: "#9b9ea3",
+  bull: "#089981",
+  bear: "#f23645",
+  bullDim: "rgba(8, 153, 129, 0.35)",
+  bearDim: "rgba(242, 54, 69, 0.35)",
+  line: "#38bdf8",
+  area1: "rgba(56, 189, 248, 0.2)",
+  area2: "rgba(56, 189, 248, 0.08)",
+  ma: "#ffb830",
+  bb: "#8b5cf6",
+  bbFill: "rgba(139, 92, 246, 0.12)",
+  cross: "rgba(185, 194, 204, 0.6)",
+  crossPt: "#e7e8ea",
+  vol: "#64748b",
+  volBull: "#089981",
+  volBear: "#f23645",
+  accent: "#38bdf8",
+};
+
+export const COLOR_THEME = {
+  ui: {
+    floating: "#20242a",
+    text: "#e7e8ea",
+    muted: "#9b9ea3",
+    surface: "#17191d",
+    fast: "#38bdf8",
+    featuredSurface: "#17212b",
+    background: "#111214",
+  },
+  openChartsUi: {
+    overlay: "rgba(0, 0, 0, 0.68)",
+    panelBorder: "rgba(148, 163, 184, 0.24)",
+    shadow: "rgba(0, 0, 0, 0.55)",
+    headerBorder: "rgba(148, 163, 184, 0.16)",
+    fieldBorder: "rgba(148, 163, 184, 0.2)",
+    footerBorder: "rgba(148, 163, 184, 0.16)",
+    buttonBorder: "rgba(148, 163, 184, 0.2)",
+    buttonBackground: "rgba(148, 163, 184, 0.08)",
+    primaryGlow: "rgba(56, 189, 248, 0.2)",
+    primaryGlowHover: "rgba(56, 189, 248, 0.3)",
+  },
+};

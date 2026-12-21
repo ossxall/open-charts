@@ -86,6 +86,40 @@ independent pane with its own price scale, create another chart instance and
 synchronize its time viewport or crosshair through the chart events and
 `timeScale` API.
 
+### Scalar indicator adapter
+
+`createIndicatorSeries()` adapts a scalar indicator output to an Open Charts
+series. Its points use `{ time, value }`, where `value` may be `null`; null and
+non-finite values are drawn as gaps. Lines, steps, dots, bars, and areas are
+supported, with automatic visible-range calculation:
+
+```ts
+import { createChart, createIndicatorSeries } from "open-charts";
+
+const chart = createChart(document.querySelector("#indicator")!);
+const series = chart.api.addSeries(
+  createIndicatorSeries({
+    id: "rsi",
+    label: "RSI",
+    color: "#38bdf8",
+    visual: { kind: "line", lineWidth: 2 },
+  }),
+);
+series.setData([
+  { time: 1_700_000_000, value: null },
+  { time: 1_700_003_600, value: 42.5 },
+]);
+```
+
+Indicators whose values are not in the same coordinate system as price should
+use a separate chart instance, which gives them an independent price scale.
+`createIndicatorSeries` supports one output series; paired fills such as
+`fillBetween` need an adapter that manages both series.
+
+The repository includes a Vite server for generated preview pages. From this
+package directory, run `npm run preview:generated`, then open
+`/generated_indicators/<indicator-slug>/index.html` on the printed local URL.
+
 ```
 ChartEngine
 │

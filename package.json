@@ -33,6 +33,7 @@
     "build": "tsup",
     "dev": "vite",
     "playground": "vite",
+    "preview:generated": "npm run build && vite --config vite.indicator.config.ts --host 127.0.0.1",
     "build:lib": "tsup",
     "prepublishOnly": "npm run build:lib",
     "docs": "typedoc && serve docs",
