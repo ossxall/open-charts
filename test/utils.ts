@@ -14,18 +14,33 @@ export function createOHLCV(count: number): OHLCV[] {
 
   const bars: OHLCV[] = [];
   let previousClose = 100;
+  let randomState = 0x6d2b79f5;
+
+  const random = (): number => {
+    randomState ^= randomState << 13;
+    randomState ^= randomState >>> 17;
+    randomState ^= randomState << 5;
+    return (randomState >>> 0) / 0x1_0000_0000;
+  };
+
+  const randomOffset = (): number => random() + random() - 1;
 
   for (let i = 0; i < count; i++) {
-    const open = previousClose;
-    const close = open + (i % 2 === 0 ? 1 : -0.5);
+    const trend = Math.sin(i / 90) * 0.00015;
+    const volatility = 0.0025 + (0.5 + 0.5 * Math.sin(i / 37)) * 0.0025;
+    const open = previousClose * Math.exp(randomOffset() * 0.0015);
+    const bodyReturn = trend + randomOffset() * volatility;
+    const close = open * Math.exp(bodyReturn);
+    const high = Math.max(open, close) * Math.exp(0.001 + random() * 0.003);
+    const low = Math.min(open, close) * Math.exp(-(0.001 + random() * 0.003));
 
     bars.push({
       time: i + 1,
       open,
-      high: Math.max(open, close) + 1,
-      low: Math.min(open, close) - 1,
+      high,
+      low,
       close,
-      volume: 100 + i,
+      volume: Math.round(100 + random() * 900 + Math.abs(bodyReturn) * 80_000),
     });
 
     previousClose = close;
