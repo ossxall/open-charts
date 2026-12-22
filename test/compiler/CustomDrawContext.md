@@ -1,6 +1,6 @@
 # Primitive visual callbacks
 
-Visual callbacks run when `ChartGenerator.update()` builds a snapshot. They can
+Visual callbacks run when `ChartGenerator.build()` builds a snapshot. They can
 read a primitive's values and timeline, then add serializable style overrides
 and annotations in time/value coordinates. They do not receive a Canvas
 context.

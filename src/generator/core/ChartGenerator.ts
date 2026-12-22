@@ -159,10 +159,6 @@ export class ChartGenerator {
     };
   }
 
-  /** Rebuilds the chart document. Kept as an alias for backward compatibility. */
-  update(): ChartDocument {
-    return this.build();
-  }
 }
 
 export class ChartBuilder {

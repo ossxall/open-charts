@@ -10,7 +10,7 @@ test("creates a deterministic snapshot without mutating scalar input", () => {
     .line(source, { id: "line", color: "orange" });
 
   const first = generator.build();
-  const second = generator.update();
+  const second = generator.build();
 
   expect(source[0]).toBe(10);
   expect(source[1]).toBeNaN();
@@ -52,7 +52,7 @@ test("snapshots candle data without retaining mutable input objects", () => {
   generator.createChart().candles(source);
   source[0]!.close = 1000;
 
-  expect(generator.update().charts[0]?.series[0]).toMatchObject({
+  expect(generator.build().charts[0]?.series[0]).toMatchObject({
     type: "candles",
     data: [{ time: 100, open: 10, high: 12, low: 9, close: 11, volume: 5 }],
   });
@@ -71,7 +71,7 @@ test("serializes custom drawing commands in time/value coordinates", () => {
     },
   );
 
-  expect(generator.update().charts[0]?.series[0]).toMatchObject({
+  expect(generator.build().charts[0]?.series[0]).toMatchObject({
     type: "custom",
     commands: [
       {
@@ -113,8 +113,8 @@ test("serializes point colors and annotations from a histogram visual callback",
     },
   );
 
-  const first = generator.update();
-  const second = generator.update();
+  const first = generator.build();
+  const second = generator.build();
 
   expect(JSON.stringify(first)).toBe(JSON.stringify(second));
   expect(first.charts[0]?.series[0]).toMatchObject({
@@ -175,7 +175,7 @@ test("visual callbacks work for candles, scalar primitives, and custom series", 
     ]);
   });
 
-  const series = generator.update().charts[0]?.series;
+  const series = generator.build().charts[0]?.series;
   expect(series?.map((item) => item.visual?.pointColors[0]?.time)).toEqual([
     200,
     100,
@@ -194,7 +194,7 @@ test("rejects visual overrides outside the primitive timeline", () => {
       context.colorAt(300, "yellow");
     });
 
-  expect(() => generator.update()).toThrow(/match the primitive timeline/);
+  expect(() => generator.build()).toThrow(/match the primitive timeline/);
 });
 
 test("rejects data that does not align with the chart timeline", () => {
@@ -203,5 +203,5 @@ test("rejects data that does not align with the chart timeline", () => {
     .createChart({ timeline: [100, 200] })
     .line([1], { id: "short-series" });
 
-  expect(() => generator.update()).toThrow(/expected 2 for its timeline/);
+  expect(() => generator.build()).toThrow(/expected 2 for its timeline/);
 });

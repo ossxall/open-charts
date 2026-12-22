@@ -384,7 +384,7 @@ chart2.histogram(macdOutput.histogram, {
   }
 });
 
-export const JSONInstructions = engine.update();
+export const JSONInstructions = engine.build();
 
 // Implemented in this test: candles, line, step, dots, area, histogram,
 // per-point visual callbacks, annotations, and custom time/value lines. The
