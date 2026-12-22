@@ -1,363 +1,124 @@
-# Canvas Chart Engine
+# Open Charts
 
-A high-performance financial charting engine built with **TypeScript** and the **HTML5 Canvas API**.
+Open Charts is a TypeScript library for building serializable chart documents and rendering them in the browser. The primary API is `ChartGenerator`; `ChartClient` mounts and updates the generated charts.
 
-Designed from the ground up for professional trading applications, the engine focuses on performance, modularity, and extensibility while remaining framework-agnostic.
+## Install and styles
 
----
-
-## Styles
-
-The package provides the layout and default UI styles for the chart. Import
-them from your application entry point; they are not injected automatically:
+Import the stylesheet once from your application entry point. Give the chart host a defined height and width:
 
 ```ts
 import "open-charts/style.css";
 ```
 
-The host element passed to `createChart()` must have a defined size. Customize
-the default theme with CSS variables on that host, or add selector overrides
-after the package stylesheet:
-
 ```css
-.my-chart {
-  --open-charts-background: #111827;
-  --open-charts-text-color: #e5e7eb;
-  --open-charts-muted-color: #9ca3af;
-  --open-charts-border-color: #374151;
-  --open-charts-axis-background: #111827;
-  --open-charts-accent: #60a5fa;
-}
-
-.my-chart .open-charts-root .open-charts-time-axis {
-  height: 32px;
+#chart {
+  width: 100%;
+  height: 480px;
 }
 ```
 
----
-
-## Features
-
-* High-performance Canvas renderer
-* Modular architecture
-* Infinite horizontal scrolling
-* Smooth zooming
-* Free chart panning
-* Vertical price navigation
-* Independent rendering layers
-* Indicator system
-* Multiple drawing tools
-* Crosshair
-* Live price tracking
-* Configurable centered watermark
-* Custom overlays
-* Price scale
-* Time scale
-* Scrollbar
-* Responsive layout
-* Mobile touch support
-* Zero external dependencies
-
----
-
-## Architecture
-
-![Architecture](arch.png)
-
-The engine is organized into independent modules that communicate through the central `ChartEngine` instance.
-
-### Pane and series model
-
-Each `ChartEngine` represents one plot pane with a shared time viewport and
-price scale. Series registered with `addSeries()` are overlays in that pane;
-they are expected to use the same timeline and price coordinate system.
-The first registered series is the primary series and defines the canonical
-timeline. If it is destroyed, the next registered series becomes primary.
-In automatic mode, the price range is the union of the visible ranges reported
-by enabled series. If the primary series omits `valueRange`, its OHLC values
-provide the fallback range; series with no visible values can return `null`.
-Manually selected price ranges take precedence over automatic scaling.
-After updating a group of series, `chart.api.assertSeriesTimeAlignment()` can
-verify that their populated data uses the same strictly increasing timestamps.
-
-The `background` and `foreground` series layers control drawing order only.
-They do not create separate panes or price scales. To display data in an
-independent pane with its own price scale, create another chart instance and
-synchronize its time viewport or crosshair through the chart events and
-`timeScale` API.
-
-### Scalar indicator adapter
-
-`createIndicatorSeries()` adapts a scalar indicator output to an Open Charts
-series. Its points use `{ time, value }`, where `value` may be `null`; null and
-non-finite values are drawn as gaps. Lines, steps, dots, bars, and areas are
-supported, with automatic visible-range calculation:
+## Build and render a chart
 
 ```ts
-import { createChart, createIndicatorSeries } from "open-charts";
+import { ChartClient, ChartGenerator, type OHLCV } from "open-charts";
+import "open-charts/style.css";
 
-const chart = createChart(document.querySelector("#indicator")!);
-const series = chart.api.addSeries(
-  createIndicatorSeries({
-    id: "rsi",
-    label: "RSI",
-    color: "#38bdf8",
-    visual: { kind: "line", lineWidth: 2 },
-  }),
-);
-series.setData([
-  { time: 1_700_000_000, value: null },
-  { time: 1_700_003_600, value: 42.5 },
-]);
+const candles: OHLCV[] = [
+  { time: 1_700_000_000, open: 100, high: 105, low: 98, close: 103, volume: 240 },
+  { time: 1_700_003_600, open: 103, high: 108, low: 101, close: 106, volume: 310 },
+];
+
+const generator = new ChartGenerator();
+generator
+  .createChart({ id: "price", title: "Example market" })
+  .candles(candles, { id: "ohlc" })
+  .line(candles.map((bar) => bar.close), {
+    id: "close",
+    label: "Close",
+    color: "#60a5fa",
+  });
+
+const chartDocument = generator.build();
+const client = new ChartClient();
+client.mount(document.querySelector<HTMLElement>("#chart")!, chartDocument);
+
+// Apply a new complete snapshot when the chart data or definition changes.
+// client.update(nextChartDocument);
+
+// Call when the chart is no longer needed.
+// client.destroy();
 ```
 
-Indicators whose values are not in the same coordinate system as price should
-use a separate chart instance, which gives them an independent price scale.
-`createIndicatorSeries` supports one output series; paired fills such as
-`fillBetween` need an adapter that manages both series.
+`ChartGenerator.build()` returns a JSON-serializable `ChartDocument`. It can be stored, transmitted, or rendered later. `ChartClient` is browser-side; mount it into an element with a defined size. Call `update()` with a new document to apply a snapshot, and `destroy()` to release the mounted charts.
 
-The repository includes a Vite server for generated preview pages. From this
-package directory, run `npm run preview:generated`, then open
-`/generated_indicators/<indicator-slug>/index.html` on the printed local URL.
+## Charts and series
 
-```
-ChartEngine
-│
-├── Core
-│   ├── Rendering
-│   ├── Layout
-│   ├── Events
-│   ├── Time Scale
-│   ├── Price Scale
-│   └── Utilities
-│
-├── Series
-│   ├── Candles
-│   ├── Line
-│   ├── Area
-│   └── Custom Series (overlays sharing the pane's scales)
-│
-├── Indicators
-│
-├── Drawings
-│
-├── Overlay
-│
-└── UI
-```
+A generator can build multiple charts, each with its own timeline and price scale. Supported series are:
 
-Every subsystem is isolated, making it easy to extend without modifying the rendering pipeline.
+- `candles`
+- `line`
+- `step`
+- `dots`
+- `area`
+- `histogram`
+- `custom`
 
----
-
-## Watermark
-
-Set a centered watermark with `watermark`. It is enabled by default and visible
-only while the chart has no data. Set `showWatermark` to `false` to disable it,
-or set `watermarkAlwaysVisible` to `true` to keep it visible after data is
-loaded:
+All scalar series in a chart must have the same number of values as its timeline. Supply a strictly increasing Unix-seconds `timeline` in `createChart()` when the chart has no candle series; otherwise candle timestamps provide the timeline. Scalar values can be numbers or `null`; non-finite numeric values are serialized as gaps.
 
 ```ts
-chart.api.applyOptions({
-  watermark: "BTC/USD",
-  showWatermark: true,
-  watermarkAlwaysVisible: true,
+const chart = generator.createChart({
+  id: "momentum",
+  title: "Momentum",
+  timeline: [1_700_000_000, 1_700_003_600],
+});
+chart.histogram([-0.5, 1.2], {
+  id: "momentum-bars",
+  color: "#26a69a",
+  negativeColor: "#ef5350",
+  baseValue: 0,
 });
 ```
 
----
+Use a separate chart when a series needs an independent price scale. `background` and `foreground` series layers set drawing order within a chart; they do not create additional panes.
 
-## Chart markers
+## Visual callbacks and custom drawing
 
-Use the public marker API for sparse events such as entries, exits, alerts, or
-annotations. Marker timestamps must match a point in the primary series. The
-annotation layer follows the chart viewport and does not affect price scaling.
+Built-in series accept an optional visual callback. It can assign per-point colors and add timestamp/value markers or labels. The callback’s results become part of the serializable snapshot:
 
 ```ts
-chart.api.setMarkers([
-  {
-    id: "entry-42",
-    time: 1_700_000_000,
-    position: "atPrice",
-    price: 42_500,
-    shape: "arrowUp",
-    color: "#089981",
-    label: "B",
-    group: "fills",
-  },
-  {
-    id: "signal-43",
-    time: 1_700_000_060,
-    position: "aboveBar",
-    shape: "circle",
-    variant: "outline",
-    color: "#f23645",
-    group: "signals",
-  },
-]);
+chart.histogram(values, { id: "signals", color: "#60a5fa" }, (context) => {
+  for (let index = 0; index < context.data.length; index += 1) {
+    const value = context.data[index];
+    const time = context.times[index];
+    if (value === null || time === undefined) continue;
 
-chart.api.clearMarkers();
+    if (value < 0) context.colorAt(time, "#ef5350");
+    if (value > 1) {
+      context.marker({ time, value, shape: "diamond", label: "High" });
+    }
+  }
+});
 ```
 
-`position` can be `aboveBar`, `belowBar`, or `atPrice` (which requires a
-finite `price`). Supported shapes are `arrowUp`, `arrowDown`, `circle`, and
-`diamond`. `variant: "outline"` draws a hollow marker; the default is filled.
-Labels are compact and truncated to 24 characters. Calling `setMarkers`
-replaces the full marker set; IDs must be unique within that set.
+The `custom()` primitive accepts a drawing callback with `line()` commands in chart time/value coordinates. Keep callbacks deterministic and free of side effects because they run when a snapshot is built.
 
----
+## Legacy engine API
 
-# Rendering Pipeline
+The package root is generator-first. Existing applications that use the lower-level engine can import its previous API from `open-charts/legacy`:
 
-The renderer is split into multiple canvas layers.
-
-```
-Main Layer
-Overlay Layer
-Price Scale
-Time Scale
-Drawing Layer
-Interaction Layer
+```ts
+import { createChart, createIndicatorSeries } from "open-charts/legacy";
 ```
 
-Only the layers that become dirty are redrawn, minimizing rendering cost.
-Frames are scheduled on invalidation rather than continuously while the chart
-is idle.
+The `open-charts/generator` subpath remains available as an explicit import for the generator API.
 
----
+## Development
 
-# Interaction
-
-The engine supports desktop and touch interactions.
-
-### Mouse
-
-* Crosshair
-* Wheel zoom
-* Horizontal zoom
-* Vertical zoom
-* Free panning
-* Scrollbar dragging
-
-### Touch
-
-* One-finger pan
-* Two-finger pinch zoom
-
----
-
-# Price Navigation
-
-The price viewport supports:
-
-* Automatic scaling
-* Manual vertical panning
-* Manual vertical zoom
-* Live price tracking
-* Dynamic visible range computation
-
----
-
-# Time Navigation
-
-The time scale supports:
-
-* Infinite right padding
-* Real-time scrolling
-* Smooth zoom
-* Adaptive labels
-* Virtual timestamps
-* Trading session extension
-
----
-
-# Rendering Philosophy
-
-The engine does **not** redraw the entire chart every frame.
-
-Instead, each subsystem owns a dirty flag.
-
+```sh
+npm test
+npm run build
+npx typedoc
 ```
-Main
-Overlay
-Time Axis
-Price Axis
-Drawings
-```
-
-Only the modified layers are rendered.
-
-This significantly improves performance during interaction and avoids an
-idle animation-frame loop.
-
----
-
-# Project Structure
-
-```
-src/
-│
-├── chart/
-├── renderer/
-├── series/
-├── indicators/
-├── drawings/
-├── overlay/
-├── timeScale/
-├── priceScale/
-├── layout/
-├── interaction/
-├── utils/
-└── ui/
-```
-
-Each directory contains a self-contained subsystem.
-
----
-
-# Performance
-
-The engine is designed to render thousands of candles while maintaining smooth interaction.
-
-Optimizations include:
-
-* Dirty rendering
-* Virtual viewport
-* Canvas layering
-* Cached measurements
-* Incremental redraws
-* Adaptive label generation
-* Minimal allocations
-* Automatic host resizing and device-pixel-ratio updates
-
----
-
-# Goals
-
-This project aims to provide a lightweight yet professional financial charting engine that is:
-
-* Fast
-* Modular
-* Extensible
-* Framework independent
-* Easy to customize
-
----
-
-# Roadmap
-
-* Multiple synchronized charts
-* Advanced drawing tools
-* Indicator marketplace
-* Custom themes
-* Plugin API
-* Multiple panes
-* Replay mode
-* Animation system
-* WebGL renderer
-* Level II visualization
-
----
 
 ## License
 
