@@ -9,7 +9,7 @@ test("creates a deterministic snapshot without mutating scalar input", () => {
     .createChart({ id: "indicator", timeline: [100, 200, 300] })
     .line(source, { id: "line", color: "orange" });
 
-  const first = generator.update();
+  const first = generator.build();
   const second = generator.update();
 
   expect(source[0]).toBe(10);
@@ -24,6 +24,15 @@ test("creates a deterministic snapshot without mutating scalar input", () => {
       { time: 300, value: 30 },
     ],
   });
+});
+
+test("build rejects series that do not match the chart timeline", () => {
+  const generator = new ChartGenerator();
+  generator
+    .createChart({ timeline: [100, 200] })
+    .line([1], { id: "short-series" });
+
+  expect(() => generator.build()).toThrow(/expected 2 for its timeline/);
 });
 
 test("snapshots candle data without retaining mutable input objects", () => {

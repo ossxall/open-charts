@@ -162,13 +162,11 @@ chart2.histogram(macdOutput.histogram, {
   }
 });
 
-chart.build()
-
 //---------------------------------------------
 // CONTRACT END
 // --------------------------------------------
 
-export const JSONInstructions = chart.update();
+export const JSONInstructions = chart.build();
 
 console.log(JSONInstructions);
 

@@ -208,8 +208,8 @@ export class ChartGenerator {
     return chart;
   }
 
-  /** Rebuilds and returns the complete JSON-serializable chart document. */
-  update(): ChartDocument {
+  /** Validates and returns the complete JSON-serializable chart document. */
+  build(): ChartDocument {
     const charts = this.charts.map((chart) => chart.snapshot());
     const chartIds = new Set<string>();
     for (const chart of charts) {
@@ -222,6 +222,11 @@ export class ChartGenerator {
       schemaVersion: 1,
       charts,
     };
+  }
+
+  /** Rebuilds the chart document. Kept as an alias for backward compatibility. */
+  update(): ChartDocument {
+    return this.build();
   }
 }
 
