@@ -1,10 +1,7 @@
-import {
-  createChart,
-  createIndicatorSeries,
-  type ChartEngine,
-  type MainPane,
-  type SeriesDefinition,
-} from "../../index";
+import { createChart } from "../../core/createChart";
+import type { ChartEngine } from "../../core/ChartEngine";
+import type { MainPane, SeriesDefinition } from "../../core/types";
+import { createIndicatorSeries } from "../../indicator/createIndicatorSeries";
 import type {
   CandleSeriesSnapshot,
   ChartDocument,
