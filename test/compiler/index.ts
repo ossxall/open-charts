@@ -110,9 +110,9 @@ const chartTimes = ohlcvData.map((bar) => bar.time);
 
 const macdOutput = MACD(ohlcvData.map((bar) => bar.close));
 
-const engine = new ChartGenerator();
+const chart = new ChartGenerator();
 
-const chart2 = engine.createChart({
+const chart2 = chart.createChart({
   id: "macd",
   title: "MACD",
   timeline: chartTimes,
@@ -162,11 +162,13 @@ chart2.histogram(macdOutput.histogram, {
   }
 });
 
+chart.build()
+
 //---------------------------------------------
 // CONTRACT END
 // --------------------------------------------
 
-export const JSONInstructions = engine.update();
+export const JSONInstructions = chart.update();
 
 console.log(JSONInstructions);
 
