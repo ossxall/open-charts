@@ -14,27 +14,6 @@ const CSS_COLOR_PATTERN =
   /^(#[0-9a-f]{3,4}|#[0-9a-f]{6}|#[0-9a-f]{8}|[a-z]{1,24})$/i;
 
 /**
- * TypeScript declaration text for sandboxed indicator source editors.
- * Keep the editor-facing contract beside the runtime parser.
- */
-export const INDICATOR_VISUAL_TYPE_DECLARATIONS = `
-type BacktestIndicatorVisualKind = "line" | "step" | "dots" | "bars" | "area";
-interface BacktestIndicatorVisual {
-  kind?: BacktestIndicatorVisualKind;
-  color?: string;
-  lineWidth?: number;
-  layer?: "background" | "foreground";
-  priceTagColor?: string;
-  /** Baseline for bars and area fills; defaults to zero. */
-  baseValue?: number;
-  /** Optional color for bars whose value is below baseValue. */
-  negativeColor?: string;
-  /** Area fill opacity in the range [0, 1]; defaults to 0.2. */
-  fillOpacity?: number;
-}
-`;
-
-/**
  * Parses the serializable visual contract shared by OpenCharts adapters.
  *
  * This module intentionally has no DOM, Canvas, or chart-engine dependencies

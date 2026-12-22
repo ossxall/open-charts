@@ -15,14 +15,6 @@ export interface IndicatorVisual {
   fillOpacity?: number;
 }
 
-export interface IndicatorVisualEntry {
-  name: string;
-  timeframe: string;
-  visual: IndicatorVisual;
-}
-
-export declare const INDICATOR_VISUAL_TYPE_DECLARATIONS: string;
-
 /** Validates and returns a normalized, serializable indicator visual config. */
 export declare function parseIndicatorVisual(
   value: unknown,
