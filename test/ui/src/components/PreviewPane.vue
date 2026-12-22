@@ -7,18 +7,26 @@ const props = defineProps<{
 }>()
 
 const previewElement = ref<HTMLElement | null>(null)
+const renderError = ref<string | null>(null)
 let client: ChartClient | undefined
 
 function applyDocument(document: ChartDocument | null): void {
   if (!document || !previewElement.value) return
 
-  if (!client) {
-    client = new ChartClient()
-    client.mount(previewElement.value, document)
-    return
+  try {
+    if (!client) {
+      client = new ChartClient()
+      client.mount(previewElement.value, document)
+    } else {
+      client.update(document)
+    }
+    renderError.value = null
+  } catch (error) {
+    client?.destroy()
+    client = undefined
+    renderError.value =
+      error instanceof Error ? error.message : String(error)
   }
-
-  client.update(document)
 }
 
 onMounted(() => applyDocument(props.document))
@@ -38,7 +46,10 @@ onBeforeUnmount(() => client?.destroy())
       <h2>Preview</h2>
     </header>
     <div ref="previewElement" class="preview-surface">
-      <p v-if="!document" class="preview-placeholder">
+      <p v-if="renderError" class="preview-placeholder preview-error" role="alert">
+        Preview failed: {{ renderError }}
+      </p>
+      <p v-else-if="!document" class="preview-placeholder">
         Run the contract to see its chart output.
       </p>
     </div>
@@ -74,9 +85,23 @@ onBeforeUnmount(() => client?.destroy())
 .preview-surface {
   position: relative;
   display: flex;
-  overflow: hidden;
+  flex-direction: column;
+  overflow: auto;
   min-height: 0;
   flex: 1;
+}
+
+.preview-surface :deep(.chart-client__chart) {
+  display: flex;
+  flex: 1 0 320px;
+  width: 100%;
+  min-width: 0;
+  min-height: 320px;
+}
+
+.preview-surface :deep(.chart-client__chart > .open-charts-root) {
+  flex: 1 1 0%;
+  min-height: 0;
 }
 
 .preview-placeholder {
@@ -84,6 +109,10 @@ onBeforeUnmount(() => client?.destroy())
   margin: 0 auto;
   color: #7a8497;
   font-size: 13px;
+}
+
+.preview-error {
+  color: #b42318;
 }
 
 @media (max-width: 760px) {
