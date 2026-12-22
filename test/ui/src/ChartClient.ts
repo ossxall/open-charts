@@ -505,31 +505,69 @@ function drawCustomLine(
   ctx.lineCap = "round";
   ctx.beginPath();
 
-  let started = false;
+  const visibleEnd = end - 1;
+  let previous: { index: number; value: number } | null = null;
   for (const point of command.points) {
     const index = point ? timeToIndex.get(point.time) : undefined;
-    if (
-      !point ||
-      index === undefined ||
-      index < start ||
-      index >= end
-    ) {
-      if (started) ctx.stroke();
-      ctx.beginPath();
-      started = false;
+    if (!point || index === undefined) {
+      previous = null;
       continue;
     }
 
-    const x = engine.utils.xOf(index);
-    const y = engine.utils.yOf(point.value, pane, priceMin, priceMax);
-    if (started) {
-      ctx.lineTo(x, y);
-    } else {
-      ctx.moveTo(x, y);
-      started = true;
+    const current = { index, value: point.value };
+    if (previous && visibleEnd >= start) {
+      const clipped = clipLineSegment(previous, current, start, visibleEnd);
+      if (clipped) {
+        ctx.moveTo(engine.utils.xOf(clipped.startIndex), engine.utils.yOf(
+          clipped.startValue,
+          pane,
+          priceMin,
+          priceMax,
+        ));
+        ctx.lineTo(engine.utils.xOf(clipped.endIndex), engine.utils.yOf(
+          clipped.endValue,
+          pane,
+          priceMin,
+          priceMax,
+        ));
+      }
     }
+    previous = current;
   }
 
-  if (started) ctx.stroke();
+  ctx.stroke();
   ctx.restore();
+}
+
+function clipLineSegment(
+  from: { index: number; value: number },
+  to: { index: number; value: number },
+  visibleStart: number,
+  visibleEnd: number,
+): {
+  startIndex: number;
+  startValue: number;
+  endIndex: number;
+  endValue: number;
+} | null {
+  const indexDelta = to.index - from.index;
+  let startRatio = 0;
+  let endRatio = 1;
+
+  if (indexDelta === 0) {
+    if (from.index < visibleStart || from.index > visibleEnd) return null;
+  } else {
+    const startBoundary = (visibleStart - from.index) / indexDelta;
+    const endBoundary = (visibleEnd - from.index) / indexDelta;
+    startRatio = Math.max(0, Math.min(startBoundary, endBoundary));
+    endRatio = Math.min(1, Math.max(startBoundary, endBoundary));
+    if (startRatio > endRatio) return null;
+  }
+
+  return {
+    startIndex: from.index + indexDelta * startRatio,
+    startValue: from.value + (to.value - from.value) * startRatio,
+    endIndex: from.index + indexDelta * endRatio,
+    endValue: from.value + (to.value - from.value) * endRatio,
+  };
 }

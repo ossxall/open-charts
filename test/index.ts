@@ -312,11 +312,16 @@ chart1.custom(
     lineWidth: 3,
   },
   (ctx) => {
-    ctx.line(
-      ctx.data.map((value, index) =>
-        value === null ? null : { time: ctx.times[index]!, value },
-      ),
+    const aboveThreshold = ctx.data.map((value, index) =>
+      value !== null && value >= 100
+        ? { time: ctx.times[index]!, value }
+        : null,
     );
+
+    ctx.line(aboveThreshold, {
+      color: "#26a69a",
+      lineWidth: 2,
+    });
   },
 );
 
