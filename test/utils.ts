@@ -7,6 +7,7 @@ export function createOHLCV(count: number): OHLCV[] {
     throw new RangeError("count must be a non-negative integer");
   }
 
+  const startTime = 1_704_067_200;
   const bars: OHLCV[] = [];
   let previousClose = 100;
   let randomState = 0x6d2b79f5;
@@ -30,7 +31,7 @@ export function createOHLCV(count: number): OHLCV[] {
     const low = Math.min(open, close) * Math.exp(-(0.001 + random() * 0.003));
 
     bars.push({
-      time: i + 1,
+      time: startTime + i * 3600,
       open,
       high,
       low,
