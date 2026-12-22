@@ -24,7 +24,7 @@ test("the client entry point exposes only the browser client", () => {
 });
 
 test("the legacy entry point preserves the engine API", () => {
-  expect(legacyApi.ChartGenerator).toBeDefined();
+  expect("ChartGenerator" in legacyApi).toBe(false);
   expect(legacyApi.createChart).toBeDefined();
   expect(legacyApi.createIndicatorSeries).toBeDefined();
 });

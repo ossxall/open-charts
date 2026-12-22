@@ -21,4 +21,3 @@ export type {
   TimePoint,
 } from "../core/types";
 export type { ChartOptions } from "../core/config";
-export * from "../generator";
