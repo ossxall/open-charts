@@ -1,0 +1,148 @@
+import { z } from "zod";
+
+export const IndicatorInputSchema = z.object({ C: z.array(z.number().finite()).readonly() }).strict();
+export const IndicatorOptionsSchema = z.object({ period: z.number().finite().int().min(1).max(10000).default(14) }).strict();
+
+export type IndicatorInput = z.input<typeof IndicatorInputSchema>;
+export type IndicatorOptions = z.input<typeof IndicatorOptionsSchema>;
+
+export function calculate(input: IndicatorInput, options?: IndicatorOptions): (number | null)[] {
+  const parsedInput = IndicatorInputSchema.parse(input);
+  const parsedOptions = IndicatorOptionsSchema.parse(options ?? {});
+
+  const C = parsedInput.C;
+  const p = parsedOptions.period;
+  const n = C.length;
+
+  const result: (number | null)[] = new Array(n).fill(null);
+
+  if (n === 0) {
+    return [];
+  }
+
+  if (n <= p) {
+    return result;
+  }
+
+  let running = false;
+  let count = 0;
+  let sumGain = 0;
+  let sumLoss = 0;
+  let avgGain = 0;
+  let avgLoss = 0;
+
+  const resetState = (): void => {
+    running = false;
+    count = 0;
+    sumGain = 0;
+    sumLoss = 0;
+    avgGain = 0;
+    avgLoss = 0;
+  };
+
+  const computeRsi = (
+    currentAvgGain: number,
+    currentAvgLoss: number,
+  ): number | null => {
+    let value: number;
+
+    if (currentAvgGain === 0 && currentAvgLoss === 0) {
+      value = 50;
+    } else if (currentAvgLoss === 0) {
+      value = 100;
+    } else if (currentAvgGain === 0) {
+      value = 0;
+    } else {
+      const rs = currentAvgGain / currentAvgLoss;
+      if (!Number.isFinite(rs)) {
+        return null;
+      }
+      value = 100 - 100 / (1 + rs);
+    }
+
+    if (!Number.isFinite(value)) {
+      return null;
+    }
+
+    return value;
+  };
+
+  for (let i = 1; i < n; i++) {
+    const delta = C[i] - C[i - 1];
+
+    if (!Number.isFinite(delta)) {
+      result[i] = null;
+      resetState();
+      continue;
+    }
+
+    const gain = delta > 0 ? delta : 0;
+    const loss = delta < 0 ? -delta : 0;
+
+    if (!Number.isFinite(gain) || !Number.isFinite(loss)) {
+      result[i] = null;
+      resetState();
+      continue;
+    }
+
+    if (!running) {
+      sumGain += gain;
+      sumLoss += loss;
+      count += 1;
+
+      if (!Number.isFinite(sumGain) || !Number.isFinite(sumLoss)) {
+        result[i] = null;
+        resetState();
+        continue;
+      }
+
+      if (count < p) {
+        result[i] = null;
+        continue;
+      }
+
+      const initialAvgGain = sumGain / p;
+      const initialAvgLoss = sumLoss / p;
+
+      if (!Number.isFinite(initialAvgGain) || !Number.isFinite(initialAvgLoss)) {
+        result[i] = null;
+        resetState();
+        continue;
+      }
+
+      avgGain = initialAvgGain;
+      avgLoss = initialAvgLoss;
+      running = true;
+
+      const value = computeRsi(avgGain, avgLoss);
+      if (value === null) {
+        result[i] = null;
+        resetState();
+      } else {
+        result[i] = value;
+      }
+    } else {
+      const nextAvgGain = ((avgGain * (p - 1)) + gain) / p;
+      const nextAvgLoss = ((avgLoss * (p - 1)) + loss) / p;
+
+      if (!Number.isFinite(nextAvgGain) || !Number.isFinite(nextAvgLoss)) {
+        result[i] = null;
+        resetState();
+        continue;
+      }
+
+      avgGain = nextAvgGain;
+      avgLoss = nextAvgLoss;
+
+      const value = computeRsi(avgGain, avgLoss);
+      if (value === null) {
+        result[i] = null;
+        resetState();
+      } else {
+        result[i] = value;
+      }
+    }
+  }
+
+  return result;
+}
