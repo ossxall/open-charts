@@ -1,164 +1,99 @@
-export type ScalarValue = number | null;
-export type PrimitiveKind = "line" | "step" | "dots" | "area" | "histogram";
+import {
+  createAreaPrimitive,
+  DEFAULT_AREA_COLOR,
+} from "../primitives/area";
+import {
+  createCandlePrimitive,
+  DEFAULT_BEAR_COLOR,
+  DEFAULT_BULL_COLOR,
+} from "../primitives/candles";
+import {
+  createCustomPrimitive,
+  DEFAULT_CUSTOM_COLOR,
+} from "../primitives/custom";
+import {
+  createDotsPrimitive,
+  DEFAULT_DOTS_COLOR,
+} from "../primitives/dots";
+import {
+  createHistogramPrimitive,
+  DEFAULT_HISTOGRAM_COLOR,
+} from "../primitives/histogram";
+import {
+  createLinePrimitive,
+  DEFAULT_LINE_COLOR,
+} from "../primitives/line";
+import {
+  assertSameTimeline,
+  validateTimeline,
+} from "../primitives/shared/timeline";
+import {
+  createStepPrimitive,
+  DEFAULT_STEP_COLOR,
+} from "../primitives/step";
+import type {
+  PrimitiveKind,
+  PrimitiveOptions,
+  PrimitiveVisualAnnotation,
+  PrimitiveVisualContext,
+  PrimitiveVisualSnapshot,
+  ScalarValue,
+  SnapshotSeriesBase,
+  ValuePoint,
+  ValueSeriesSnapshot,
+  PrimitiveLabelAnnotation,
+  PrimitiveLabelOptions,
+  PrimitiveMarkerAnnotation,
+  PrimitiveMarkerOptions,
+  PrimitiveMarkerShape,
+  PrimitivePointColor,
+} from "../primitives/shared/types";
+import type {
+  CandleOptions,
+  CandleSeriesSnapshot,
+  OHLCV,
+} from "../primitives/candles/types";
+import type {
+  CustomDrawContext,
+  CustomDrawPoint,
+  CustomLineCommand,
+  CustomSeriesSnapshot,
+} from "../primitives/custom/types";
 
-export interface OHLCV {
-  time: number;
-  open: number;
-  high: number;
-  low: number;
-  close: number;
-  volume: number;
-}
-
-export interface PrimitiveOptions {
-  id?: string;
-  label?: string;
-  color?: string;
-  layer?: "background" | "foreground";
-  priceTagColor?: string;
-  lineWidth?: number;
-  baseValue?: number;
-  negativeColor?: string;
-}
-
-export interface CandleOptions {
-  id?: string;
-  label?: string;
-  bullColor?: string;
-  bearColor?: string;
-  layer?: "background" | "foreground";
-}
+export type {
+  CandleOptions,
+  CandleSeriesSnapshot,
+  OHLCV,
+} from "../primitives/candles/types";
+export type {
+  CustomDrawContext,
+  CustomDrawPoint,
+  CustomLineCommand,
+  CustomSeriesSnapshot,
+} from "../primitives/custom/types";
+export type {
+  PrimitiveKind,
+  PrimitiveOptions,
+  PrimitiveVisualAnnotation,
+  PrimitiveVisualContext,
+  PrimitiveVisualSnapshot,
+  ScalarValue,
+  SnapshotSeriesBase,
+  ValuePoint,
+  ValueSeriesSnapshot,
+  PrimitiveLabelAnnotation,
+  PrimitiveLabelOptions,
+  PrimitiveMarkerAnnotation,
+  PrimitiveMarkerOptions,
+  PrimitiveMarkerShape,
+  PrimitivePointColor,
+} from "../primitives/shared/types";
 
 export interface ChartGeneratorOptions {
   id?: string;
   title?: string;
   /** Shared, strictly increasing Unix-seconds timeline for scalar series. */
   timeline?: readonly number[];
-}
-
-export interface ValuePoint {
-  time: number;
-  value: ScalarValue;
-  /** Runtime adapters may attach the serialized per-point color override. */
-  color?: string;
-}
-
-export type PrimitiveMarkerShape = "circle" | "diamond" | "arrowUp" | "arrowDown";
-
-export interface PrimitiveMarkerOptions {
-  time: number;
-  value: number;
-  shape?: PrimitiveMarkerShape;
-  color?: string;
-  label?: string;
-}
-
-export interface PrimitiveLabelOptions {
-  time: number;
-  value: number;
-  text: string;
-  color?: string;
-}
-
-export interface PrimitivePointColor {
-  time: number;
-  color: string;
-}
-
-export interface PrimitiveMarkerAnnotation {
-  type: "marker";
-  time: number;
-  value: number;
-  shape: PrimitiveMarkerShape;
-  color: string;
-  label?: string;
-}
-
-export interface PrimitiveLabelAnnotation {
-  type: "label";
-  time: number;
-  value: number;
-  text: string;
-  color: string;
-}
-
-export type PrimitiveVisualAnnotation =
-  | PrimitiveMarkerAnnotation
-  | PrimitiveLabelAnnotation;
-
-/** JSON-serializable visual overrides produced by a primitive callback. */
-export interface PrimitiveVisualSnapshot {
-  pointColors: readonly PrimitivePointColor[];
-  annotations: readonly PrimitiveVisualAnnotation[];
-}
-
-export interface PrimitiveVisualContext<TData> {
-  /** Read-only copy of this primitive's input data. */
-  readonly data: readonly TData[];
-  /** Read-only chart timeline aligned with `data`. */
-  readonly times: readonly number[];
-  /** Returns the data index for an exact chart timestamp, if it exists. */
-  indexOfTime(time: number): number | undefined;
-  /** Override the color of the datum at this timestamp. */
-  colorAt(time: number, color: string): void;
-  /** Add a marker at a timestamp/value coordinate. */
-  marker(options: PrimitiveMarkerOptions): void;
-  /** Add a text label at a timestamp/value coordinate. */
-  label(options: PrimitiveLabelOptions): void;
-}
-
-export interface CustomDrawPoint {
-  time: number;
-  value: number;
-}
-
-export interface CustomLineCommand {
-  type: "line";
-  points: readonly (CustomDrawPoint | null)[];
-  color: string;
-  lineWidth: number;
-}
-
-export interface CustomDrawContext
-  extends PrimitiveVisualContext<ScalarValue> {
-  /** Add a line using time/value coordinates, never screen pixels. */
-  line(
-    points: readonly (CustomDrawPoint | null)[],
-    style?: { color?: string; lineWidth?: number },
-  ): void;
-}
-
-interface SnapshotSeriesBase {
-  id: string;
-  label: string;
-  color: string;
-  layer: "background" | "foreground";
-}
-
-export interface CandleSeriesSnapshot extends SnapshotSeriesBase {
-  type: "candles";
-  bullColor: string;
-  bearColor: string;
-  data: readonly OHLCV[];
-  visual?: PrimitiveVisualSnapshot;
-}
-
-export interface ValueSeriesSnapshot extends SnapshotSeriesBase {
-  type: PrimitiveKind;
-  priceTagColor: string;
-  lineWidth: number;
-  baseValue: number;
-  negativeColor: string;
-  data: readonly ValuePoint[];
-  visual?: PrimitiveVisualSnapshot;
-}
-
-export interface CustomSeriesSnapshot extends SnapshotSeriesBase {
-  type: "custom";
-  priceTagColor: string;
-  data: readonly ValuePoint[];
-  commands: readonly CustomLineCommand[];
-  visual?: PrimitiveVisualSnapshot;
 }
 
 export type SeriesSnapshot =
@@ -247,12 +182,7 @@ export class ChartBuilder {
     if (this.pending.some((series) => series.type === "candles")) {
       throw new Error("A chart can contain only one candle series");
     }
-    this.pending.push({
-      type: "candles",
-      options: { ...options },
-      data: cloneCandles(data),
-      visual,
-    });
+    this.pending.push(createCandlePrimitive(data, options, visual));
     return this;
   }
 
@@ -261,7 +191,8 @@ export class ChartBuilder {
     options: PrimitiveOptions = {},
     visual?: (context: PrimitiveVisualContext<ScalarValue>) => void,
   ): this {
-    return this.addValues("line", data, options, visual);
+    this.pending.push(createLinePrimitive(data, options, visual));
+    return this;
   }
 
   step(
@@ -269,7 +200,8 @@ export class ChartBuilder {
     options: PrimitiveOptions = {},
     visual?: (context: PrimitiveVisualContext<ScalarValue>) => void,
   ): this {
-    return this.addValues("step", data, options, visual);
+    this.pending.push(createStepPrimitive(data, options, visual));
+    return this;
   }
 
   dots(
@@ -277,7 +209,8 @@ export class ChartBuilder {
     options: PrimitiveOptions = {},
     visual?: (context: PrimitiveVisualContext<ScalarValue>) => void,
   ): this {
-    return this.addValues("dots", data, options, visual);
+    this.pending.push(createDotsPrimitive(data, options, visual));
+    return this;
   }
 
   area(
@@ -285,7 +218,8 @@ export class ChartBuilder {
     options: PrimitiveOptions = {},
     visual?: (context: PrimitiveVisualContext<ScalarValue>) => void,
   ): this {
-    return this.addValues("area", data, options, visual);
+    this.pending.push(createAreaPrimitive(data, options, visual));
+    return this;
   }
 
   histogram(
@@ -293,7 +227,8 @@ export class ChartBuilder {
     options: PrimitiveOptions = {},
     visual?: (context: PrimitiveVisualContext<ScalarValue>) => void,
   ): this {
-    return this.addValues("histogram", data, options, visual);
+    this.pending.push(createHistogramPrimitive(data, options, visual));
+    return this;
   }
 
   custom(
@@ -301,15 +236,7 @@ export class ChartBuilder {
     options: PrimitiveOptions,
     draw: (context: CustomDrawContext) => void,
   ): this {
-    if (typeof draw !== "function") {
-      throw new TypeError("Custom primitive requires a draw callback");
-    }
-    this.pending.push({
-      type: "custom",
-      options: { ...options },
-      data: cloneScalarValues(data),
-      draw,
-    });
+    this.pending.push(createCustomPrimitive(data, options, draw));
     return this;
   }
 
@@ -340,7 +267,7 @@ export class ChartBuilder {
       const layer = options.layer ?? "foreground";
 
       if (pending.type === "candles") {
-        const color = pending.options.bullColor ?? "#26a69a";
+        const color = pending.options.bullColor ?? DEFAULT_BULL_COLOR;
         assertSameTimeline(
           pending.data.map((bar) => bar.time),
           times,
@@ -352,8 +279,8 @@ export class ChartBuilder {
           label,
           color,
           layer,
-          bullColor: pending.options.bullColor ?? "#26a69a",
-          bearColor: pending.options.bearColor ?? "#ef5350",
+          bullColor: pending.options.bullColor ?? DEFAULT_BULL_COLOR,
+          bearColor: pending.options.bearColor ?? DEFAULT_BEAR_COLOR,
           data: pending.data.map((bar) => ({ ...bar })),
           ...buildVisualSnapshot(pending.data, times, color, pending.visual),
         };
@@ -445,21 +372,6 @@ export class ChartBuilder {
     });
 
     return { id: this.id, title: this.title, series };
-  }
-
-  private addValues(
-    type: PrimitiveKind,
-    data: readonly ScalarValue[],
-    options: PrimitiveOptions,
-    visual?: (context: PrimitiveVisualContext<ScalarValue>) => void,
-  ): this {
-    this.pending.push({
-      type,
-      options: { ...options },
-      data: cloneScalarValues(data),
-      visual,
-    });
-    return this;
   }
 }
 
@@ -610,81 +522,22 @@ function validateVisualColor(color: string): string {
   return color;
 }
 
-function cloneScalarValues(values: readonly ScalarValue[]): ScalarValue[] {
-  if (!Array.isArray(values)) {
-    throw new TypeError("Primitive data must be an array");
-  }
-  return values.map((value) =>
-    typeof value === "number" && Number.isFinite(value) ? value : null,
-  );
-}
-
-function cloneCandles(data: readonly OHLCV[]): OHLCV[] {
-  if (!Array.isArray(data)) {
-    throw new TypeError("Candle data must be an array");
-  }
-  const candles = data.map((bar, index) => {
-    if (
-      !bar ||
-      !Number.isFinite(bar.time) ||
-      !Number.isFinite(bar.open) ||
-      !Number.isFinite(bar.high) ||
-      !Number.isFinite(bar.low) ||
-      !Number.isFinite(bar.close) ||
-      !Number.isFinite(bar.volume) ||
-      bar.low > bar.high ||
-      bar.low > Math.min(bar.open, bar.close) ||
-      bar.high < Math.max(bar.open, bar.close)
-    ) {
-      throw new TypeError(`Invalid OHLCV candle at index ${index}`);
-    }
-    return { ...bar };
-  });
-  validateTimeline(candles.map((bar) => bar.time));
-  return candles;
-}
-
-function validateTimeline(timeline: readonly number[]): number[] {
-  if (!Array.isArray(timeline)) {
-    throw new TypeError("Timeline must be an array");
-  }
-  let previous = Number.NEGATIVE_INFINITY;
-  return timeline.map((time, index) => {
-    if (!Number.isFinite(time) || time <= previous) {
-      throw new RangeError(
-        `Timeline must contain strictly increasing finite values (index ${index})`,
-      );
-    }
-    previous = time;
-    return time;
-  });
-}
-
-function assertSameTimeline(
-  actual: readonly number[],
-  expected: readonly number[],
-  seriesId: string,
-): void {
-  if (
-    actual.length !== expected.length ||
-    actual.some((time, index) => time !== expected[index])
-  ) {
-    throw new RangeError(
-      `Candle series '${seriesId}' does not match the chart timeline`,
-    );
-  }
-}
-
 function defaultColor(type: PendingSeries["type"]): string {
   switch (type) {
     case "candles":
-      return "#26a69a";
+      return DEFAULT_BULL_COLOR;
     case "histogram":
-      return "#ab47bc";
+      return DEFAULT_HISTOGRAM_COLOR;
     case "custom":
-      return "#ff9800";
-    default:
-      return "#e7e8ea";
+      return DEFAULT_CUSTOM_COLOR;
+    case "area":
+      return DEFAULT_AREA_COLOR;
+    case "dots":
+      return DEFAULT_DOTS_COLOR;
+    case "line":
+      return DEFAULT_LINE_COLOR;
+    case "step":
+      return DEFAULT_STEP_COLOR;
   }
 }
 
