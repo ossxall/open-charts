@@ -3,9 +3,11 @@ import EditorWorkspace from './components/EditorWorkspace.vue'
 </script>
 
 <template>
-  <main class="app-shell">
-    <EditorWorkspace />
-  </main>
+  <UApp>
+    <main class="app-shell">
+      <EditorWorkspace />
+    </main>
+  </UApp>
 </template>
 
 <style>

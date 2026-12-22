@@ -4,16 +4,23 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "prestart": "npm --prefix .. run build",
-    "start": "npx tsx index.ts",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "prestart": "npm --prefix ../.. run build",
+    "pretest": "npm --prefix ../.. run build",
+    "start": "tsx server.ts",
+    "test": "npm --prefix ../.. test -- test/compiler/core/compiler.test.ts",
+    "type-check": "tsc --noEmit"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "module",
   "dependencies": {
-    "open-charts": "file:..",
+    "open-charts": "file:../..",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.0",
     "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11"
   }
 }

@@ -2,3 +2,5 @@ node_modules
 dist
 coverage
 .env
+test/ui/auto-imports.d.ts
+test/ui/components.d.ts

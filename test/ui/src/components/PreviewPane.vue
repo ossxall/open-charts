@@ -1,9 +1,47 @@
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { ChartClient, type ChartDocument } from 'open-charts/generator'
+
+const props = defineProps<{
+  document: ChartDocument | null
+}>()
+
+const previewElement = ref<HTMLElement | null>(null)
+let client: ChartClient | undefined
+
+function applyDocument(document: ChartDocument | null): void {
+  if (!document || !previewElement.value) return
+
+  if (!client) {
+    client = new ChartClient()
+    client.mount(previewElement.value, document)
+    return
+  }
+
+  client.update(document)
+}
+
+onMounted(() => applyDocument(props.document))
+
+watch(
+  () => props.document,
+  (document) => applyDocument(document),
+  { flush: 'post' },
+)
+
+onBeforeUnmount(() => client?.destroy())
+</script>
+
 <template>
   <section class="preview-panel" aria-label="Preview">
     <header class="panel-header">
       <h2>Preview</h2>
     </header>
-    <div class="preview-surface"></div>
+    <div ref="previewElement" class="preview-surface">
+      <p v-if="!document" class="preview-placeholder">
+        Run the contract to see its chart output.
+      </p>
+    </div>
   </section>
 </template>
 
@@ -34,8 +72,18 @@
 }
 
 .preview-surface {
+  position: relative;
+  display: flex;
+  overflow: hidden;
   min-height: 0;
   flex: 1;
+}
+
+.preview-placeholder {
+  align-self: center;
+  margin: 0 auto;
+  color: #7a8497;
+  font-size: 13px;
 }
 
 @media (max-width: 760px) {
