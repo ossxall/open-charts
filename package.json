@@ -1,7 +1,7 @@
 {
   "name": "open-charts",
   "version": "0.1.0",
-  "description": "Modern trading charts library",
+  "description": "TypeScript library for generating serializable chart documents and rendering them in the browser.",
   "license": "GPL-3.0-only",
   "type": "module",
   "main": "./dist/index.js",
@@ -40,10 +40,11 @@
     "test": "vitest --root ."
   },
   "keywords": [
-    "trading",
     "charts",
-    "candlestick",
-    "finance",
+    "charting",
+    "chart-generator",
+    "canvas",
+    "data-visualization",
     "typescript"
   ],
   "repository": {
