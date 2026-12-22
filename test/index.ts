@@ -264,6 +264,12 @@ const emaOutput = EMA(
   ohlcvData.map((bar) => bar.close),
   55,
 ).map((value) => (Number.isFinite(value) ? value : null));
+
+const ema20Output = EMA(
+  ohlcvData.map((bar) => bar.close),
+  200,
+).map((value) => (Number.isFinite(value) ? value : null));
+
 const macdOutput = MACD(ohlcvData.map((bar) => bar.close));
 
 // Each update creates a complete serializable snapshot; primitives never
@@ -287,6 +293,23 @@ chart1.custom(
     label: "EMA 55",
     color: "orange",
     lineWidth: 2,
+  },
+  (ctx) => {
+    ctx.line(
+      ctx.data.map((value, index) =>
+        value === null ? null : { time: ctx.times[index]!, value },
+      ),
+    );
+  },
+);
+
+chart1.custom(
+  ema20Output,
+  {
+    id: "ema200",
+    label: "EMA 200",
+    color: "white",
+    lineWidth: 3,
   },
   (ctx) => {
     ctx.line(

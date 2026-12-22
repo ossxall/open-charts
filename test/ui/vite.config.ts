@@ -18,6 +18,7 @@ function chartContractApi(): Plugin {
 
         try {
           const { JSONInstructions } = await server.ssrLoadModule(contractModule)
+          console.log(JSONInstructions);
           response.statusCode = 200
           response.setHeader('content-type', 'application/json; charset=utf-8')
           response.end(JSON.stringify(JSONInstructions))
