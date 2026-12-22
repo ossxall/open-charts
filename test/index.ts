@@ -12,8 +12,17 @@ export type {
   CustomDrawPoint,
   CustomLineCommand,
   CustomSeriesSnapshot,
+  PrimitiveLabelAnnotation,
+  PrimitiveLabelOptions,
+  PrimitiveMarkerAnnotation,
+  PrimitiveMarkerOptions,
+  PrimitiveMarkerShape,
+  PrimitivePointColor,
   PrimitiveKind,
   PrimitiveOptions,
+  PrimitiveVisualAnnotation,
+  PrimitiveVisualContext,
+  PrimitiveVisualSnapshot,
   ScalarValue,
   SeriesSnapshot,
   ValuePoint,
@@ -345,18 +354,46 @@ chart2.histogram(macdOutput.histogram, {
   label: "Histogram",
   color: "purple",
   negativeColor: "#ef5350",
+}, (ctx) => {
+  for (let index = 1; index < ctx.data.length; index += 1) {
+    const current = ctx.data[index];
+    const previous = ctx.data[index - 1];
+    if (current === null || previous === null) continue;
+
+    const rising = current > previous;
+    ctx.colorAt(
+      ctx.times[index]!,
+      current >= 0
+        ? rising
+          ? "#26a69a"
+          : "#80cbc4"
+        : rising
+          ? "#ef9a9a"
+          : "#ef5350",
+    );
+
+    if (previous <= 0 && current > 0) {
+      ctx.marker({
+        time: ctx.times[index]!,
+        value: 0,
+        shape: "diamond",
+        color: "#26a69a",
+        label: "Zero",
+      });
+    }
+  }
 });
 
 export const JSONInstructions = engine.update();
 
-// Implemented in this test: candles, line, step, dots, area, histogram, and
-// custom time/value lines. The remaining families are documented for future
-// primitive adapters.
+// Implemented in this test: candles, line, step, dots, area, histogram,
+// per-point visual callbacks, annotations, and custom time/value lines. The
+// remaining families are documented for future primitive adapters.
 
 /**
- * All primitives have these arguments.
- *
- * .primitive(Tdata, Toptions, TcustomDraw)
+ * Built-in primitives accept (data, options, visualCallback).
+ * Custom primitives accept (data, options, drawCallback), with the same visual
+ * methods available on their drawing context.
  *
  * 1. **Línea:** EMA, SMA, RSI
  * 2. **Línea escalonada:** Supertrend, pivotes por periodo

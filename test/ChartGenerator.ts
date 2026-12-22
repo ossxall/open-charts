@@ -32,6 +32,72 @@ export interface ChartGeneratorOptions {
 export interface ValuePoint {
   time: number;
   value: ScalarValue;
+  /** Runtime adapters may attach the serialized per-point color override. */
+  color?: string;
+}
+
+export type PrimitiveMarkerShape = "circle" | "diamond" | "arrowUp" | "arrowDown";
+
+export interface PrimitiveMarkerOptions {
+  time: number;
+  value: number;
+  shape?: PrimitiveMarkerShape;
+  color?: string;
+  label?: string;
+}
+
+export interface PrimitiveLabelOptions {
+  time: number;
+  value: number;
+  text: string;
+  color?: string;
+}
+
+export interface PrimitivePointColor {
+  time: number;
+  color: string;
+}
+
+export interface PrimitiveMarkerAnnotation {
+  type: "marker";
+  time: number;
+  value: number;
+  shape: PrimitiveMarkerShape;
+  color: string;
+  label?: string;
+}
+
+export interface PrimitiveLabelAnnotation {
+  type: "label";
+  time: number;
+  value: number;
+  text: string;
+  color: string;
+}
+
+export type PrimitiveVisualAnnotation =
+  | PrimitiveMarkerAnnotation
+  | PrimitiveLabelAnnotation;
+
+/** JSON-serializable visual overrides produced by a primitive callback. */
+export interface PrimitiveVisualSnapshot {
+  pointColors: readonly PrimitivePointColor[];
+  annotations: readonly PrimitiveVisualAnnotation[];
+}
+
+export interface PrimitiveVisualContext<TData> {
+  /** Read-only copy of this primitive's input data. */
+  readonly data: readonly TData[];
+  /** Read-only chart timeline aligned with `data`. */
+  readonly times: readonly number[];
+  /** Returns the data index for an exact chart timestamp, if it exists. */
+  indexOfTime(time: number): number | undefined;
+  /** Override the color of the datum at this timestamp. */
+  colorAt(time: number, color: string): void;
+  /** Add a marker at a timestamp/value coordinate. */
+  marker(options: PrimitiveMarkerOptions): void;
+  /** Add a text label at a timestamp/value coordinate. */
+  label(options: PrimitiveLabelOptions): void;
 }
 
 export interface CustomDrawPoint {
@@ -46,9 +112,8 @@ export interface CustomLineCommand {
   lineWidth: number;
 }
 
-export interface CustomDrawContext {
-  readonly data: readonly ScalarValue[];
-  readonly times: readonly number[];
+export interface CustomDrawContext
+  extends PrimitiveVisualContext<ScalarValue> {
   /** Add a line using time/value coordinates, never screen pixels. */
   line(
     points: readonly (CustomDrawPoint | null)[],
@@ -68,6 +133,7 @@ export interface CandleSeriesSnapshot extends SnapshotSeriesBase {
   bullColor: string;
   bearColor: string;
   data: readonly OHLCV[];
+  visual?: PrimitiveVisualSnapshot;
 }
 
 export interface ValueSeriesSnapshot extends SnapshotSeriesBase {
@@ -77,6 +143,7 @@ export interface ValueSeriesSnapshot extends SnapshotSeriesBase {
   baseValue: number;
   negativeColor: string;
   data: readonly ValuePoint[];
+  visual?: PrimitiveVisualSnapshot;
 }
 
 export interface CustomSeriesSnapshot extends SnapshotSeriesBase {
@@ -84,6 +151,7 @@ export interface CustomSeriesSnapshot extends SnapshotSeriesBase {
   priceTagColor: string;
   data: readonly ValuePoint[];
   commands: readonly CustomLineCommand[];
+  visual?: PrimitiveVisualSnapshot;
 }
 
 export type SeriesSnapshot =
@@ -107,12 +175,14 @@ type PendingSeries =
       type: "candles";
       options: CandleOptions;
       data: readonly OHLCV[];
+      visual?: (context: PrimitiveVisualContext<OHLCV>) => void;
     }
   | {
       type: PrimitiveKind | "custom";
       options: PrimitiveOptions;
       data: readonly ScalarValue[];
       draw?: (context: CustomDrawContext) => void;
+      visual?: (context: PrimitiveVisualContext<ScalarValue>) => void;
     };
 
 export class ChartGenerator {
@@ -157,7 +227,11 @@ export class ChartBuilder {
     private readonly timeline?: readonly number[],
   ) {}
 
-  candles(data: readonly OHLCV[], options: CandleOptions = {}): this {
+  candles(
+    data: readonly OHLCV[],
+    options: CandleOptions = {},
+    visual?: (context: PrimitiveVisualContext<OHLCV>) => void,
+  ): this {
     if (this.pending.some((series) => series.type === "candles")) {
       throw new Error("A chart can contain only one candle series");
     }
@@ -165,31 +239,49 @@ export class ChartBuilder {
       type: "candles",
       options: { ...options },
       data: cloneCandles(data),
+      visual,
     });
     return this;
   }
 
-  line(data: readonly ScalarValue[], options: PrimitiveOptions = {}): this {
-    return this.addValues("line", data, options);
+  line(
+    data: readonly ScalarValue[],
+    options: PrimitiveOptions = {},
+    visual?: (context: PrimitiveVisualContext<ScalarValue>) => void,
+  ): this {
+    return this.addValues("line", data, options, visual);
   }
 
-  step(data: readonly ScalarValue[], options: PrimitiveOptions = {}): this {
-    return this.addValues("step", data, options);
+  step(
+    data: readonly ScalarValue[],
+    options: PrimitiveOptions = {},
+    visual?: (context: PrimitiveVisualContext<ScalarValue>) => void,
+  ): this {
+    return this.addValues("step", data, options, visual);
   }
 
-  dots(data: readonly ScalarValue[], options: PrimitiveOptions = {}): this {
-    return this.addValues("dots", data, options);
+  dots(
+    data: readonly ScalarValue[],
+    options: PrimitiveOptions = {},
+    visual?: (context: PrimitiveVisualContext<ScalarValue>) => void,
+  ): this {
+    return this.addValues("dots", data, options, visual);
   }
 
-  area(data: readonly ScalarValue[], options: PrimitiveOptions = {}): this {
-    return this.addValues("area", data, options);
+  area(
+    data: readonly ScalarValue[],
+    options: PrimitiveOptions = {},
+    visual?: (context: PrimitiveVisualContext<ScalarValue>) => void,
+  ): this {
+    return this.addValues("area", data, options, visual);
   }
 
   histogram(
     data: readonly ScalarValue[],
     options: PrimitiveOptions = {},
+    visual?: (context: PrimitiveVisualContext<ScalarValue>) => void,
   ): this {
-    return this.addValues("histogram", data, options);
+    return this.addValues("histogram", data, options, visual);
   }
 
   custom(
@@ -251,6 +343,7 @@ export class ChartBuilder {
           bullColor: pending.options.bullColor ?? "#26a69a",
           bearColor: pending.options.bearColor ?? "#ef5350",
           data: pending.data.map((bar) => ({ ...bar })),
+          ...buildVisualSnapshot(pending.data, times, color, pending.visual),
         };
       }
 
@@ -271,6 +364,7 @@ export class ChartBuilder {
         const frozenValues = Object.freeze([...pending.data]);
         const frozenTimes = Object.freeze([...times]);
         const timeSet = new Set(times);
+        const visual = createVisualCollector(frozenValues, frozenTimes, color);
         const addLine: CustomDrawContext["line"] = (points, style = {}) => {
           const lineWidth =
             style.lineWidth ?? pending.options.lineWidth ?? 2;
@@ -298,8 +392,7 @@ export class ChartBuilder {
           });
         };
         const context: CustomDrawContext = Object.freeze({
-          data: frozenValues,
-          times: frozenTimes,
+          ...visual.context,
           line: addLine,
         });
         pending.draw?.(context);
@@ -312,6 +405,7 @@ export class ChartBuilder {
           priceTagColor: pending.options.priceTagColor ?? color,
           data,
           commands,
+          ...visual.snapshot(),
         };
       }
 
@@ -334,6 +428,7 @@ export class ChartBuilder {
         baseValue,
         negativeColor: pending.options.negativeColor ?? color,
         data,
+        ...buildVisualSnapshot(pending.data, times, color, pending.visual),
       };
     });
 
@@ -344,14 +439,163 @@ export class ChartBuilder {
     type: PrimitiveKind,
     data: readonly ScalarValue[],
     options: PrimitiveOptions,
+    visual?: (context: PrimitiveVisualContext<ScalarValue>) => void,
   ): this {
     this.pending.push({
       type,
       options: { ...options },
       data: cloneScalarValues(data),
+      visual,
     });
     return this;
   }
+}
+
+function buildVisualSnapshot<TData>(
+  data: readonly TData[],
+  times: readonly number[],
+  defaultColor: string,
+  callback?: (context: PrimitiveVisualContext<TData>) => void,
+): { visual?: PrimitiveVisualSnapshot } {
+  if (!callback) return {};
+  const collector = createVisualCollector(data, times, defaultColor);
+  callback(collector.context);
+  return collector.snapshot();
+}
+
+function createVisualCollector<TData>(
+  data: readonly TData[],
+  times: readonly number[],
+  defaultColor: string,
+): {
+  context: PrimitiveVisualContext<TData>;
+  snapshot: () => { visual?: PrimitiveVisualSnapshot };
+} {
+  const frozenData = Object.freeze(
+    data.map((item) =>
+      item !== null && typeof item === "object"
+        ? Object.freeze({ ...item })
+        : item,
+    ),
+  ) as readonly TData[];
+  const frozenTimes = Object.freeze([...times]);
+  const indexByTime = new Map(frozenTimes.map((time, index) => [time, index]));
+  const pointColors = new Map<number, string>();
+  const annotations: PrimitiveVisualAnnotation[] = [];
+
+  const assertTime = (time: number): void => {
+    if (!Number.isFinite(time) || !indexByTime.has(time)) {
+      throw new RangeError(
+        `Visual timestamps must match the primitive timeline: '${time}'`,
+      );
+    }
+  };
+  const assertCoordinate = (time: number, value: number): void => {
+    assertTime(time);
+    if (!Number.isFinite(value)) {
+      throw new TypeError("Visual annotation values must be finite");
+    }
+  };
+
+  const context: PrimitiveVisualContext<TData> = Object.freeze({
+    data: frozenData,
+    times: frozenTimes,
+    indexOfTime(time: number) {
+      return indexByTime.get(time);
+    },
+    colorAt(time: number, color: string) {
+      assertTime(time);
+      pointColors.set(time, validateVisualColor(color));
+    },
+    marker(options: PrimitiveMarkerOptions) {
+      assertCoordinate(options.time, options.value);
+      const shape = options.shape ?? "circle";
+      if (!VISUAL_MARKER_SHAPES.has(shape)) {
+        throw new TypeError(`Unsupported marker shape '${shape}'`);
+      }
+      if (
+        options.label !== undefined &&
+        (typeof options.label !== "string" ||
+          options.label.length > MAX_VISUAL_LABEL_LENGTH)
+      ) {
+        throw new TypeError(
+          `Marker labels must be strings of at most ${MAX_VISUAL_LABEL_LENGTH} characters`,
+        );
+      }
+      annotations.push({
+        type: "marker",
+        time: options.time,
+        value: options.value,
+        shape,
+        color:
+          options.color === undefined
+            ? defaultColor
+            : validateVisualColor(options.color),
+        ...(options.label === undefined ? {} : { label: options.label }),
+      });
+    },
+    label(options: PrimitiveLabelOptions) {
+      assertCoordinate(options.time, options.value);
+      if (
+        typeof options.text !== "string" ||
+        options.text.trim().length === 0 ||
+        options.text.length > MAX_VISUAL_LABEL_LENGTH
+      ) {
+        throw new TypeError(
+          `Visual labels must be non-empty strings of at most ${MAX_VISUAL_LABEL_LENGTH} characters`,
+        );
+      }
+      annotations.push({
+        type: "label",
+        time: options.time,
+        value: options.value,
+        text: options.text,
+        color:
+          options.color === undefined
+            ? defaultColor
+            : validateVisualColor(options.color),
+      });
+    },
+  });
+
+  return {
+    context,
+    snapshot() {
+      if (pointColors.size === 0 && annotations.length === 0) return {};
+      return {
+        visual: {
+          pointColors: frozenTimes.flatMap((time) => {
+            const color = pointColors.get(time);
+            return color === undefined ? [] : [{ time, color }];
+          }),
+          annotations: annotations.map((annotation) => ({ ...annotation })),
+        },
+      };
+    },
+  };
+}
+
+const VISUAL_MARKER_SHAPES = new Set<PrimitiveMarkerShape>([
+  "circle",
+  "diamond",
+  "arrowUp",
+  "arrowDown",
+]);
+const MAX_VISUAL_LABEL_LENGTH = 128;
+const VISUAL_COLOR_PATTERN =
+  /^(#[0-9a-f]{3,4}|#[0-9a-f]{6}|#[0-9a-f]{8}|[a-z]{1,24})$/i;
+
+function validateVisualColor(color: string): string {
+  if (
+    typeof color !== "string" ||
+    color.length > 32 ||
+    !VISUAL_COLOR_PATTERN.test(color)
+  ) {
+    throw new TypeError(
+      "Visual colors must be CSS color keywords or hex colors",
+    );
+  }
+  return color;
 }
 
 function cloneScalarValues(values: readonly ScalarValue[]): ScalarValue[] {

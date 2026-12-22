@@ -98,3 +98,83 @@ test("breaks line segments at null and non-finite output values", () => {
   expect(ctx.moveTo).toHaveBeenCalledTimes(2);
   expect(ctx.lineTo).toHaveBeenCalledTimes(0);
 });
+
+test("applies per-point colors to bars and line segments", () => {
+  const barSeries = createIndicatorSeries({
+    id: "bars",
+    label: "Bars",
+    color: "purple",
+    visual: { kind: "bars", negativeColor: "#ef5350" },
+  });
+  const barValues: IndicatorPoint[] = [
+    { time: 1, value: -2 },
+    { time: 2, value: 3, color: "yellow" },
+  ];
+  const barFillColors: string[] = [];
+  const barContext = {
+    fillStyle: "",
+    fillRect: vi.fn(function (this: { fillStyle: string }) {
+      barFillColors.push(this.fillStyle);
+    }),
+  } as unknown as CanvasRenderingContext2D;
+  const engine = {
+    viewStart: 0,
+    viewEnd: barValues.length,
+    barWidth: 7,
+    utils: {
+      xOf: (index: number) => index * 10,
+      yOf: (value: number) => value * -1,
+    },
+  };
+  barSeries.render(
+    barContext,
+    { h: 100 } as never,
+    engine as never,
+    barValues,
+    barValues,
+    {},
+    -2,
+    3,
+  );
+  expect(barFillColors).toEqual(["#ef5350", "yellow"]);
+  expect(barSeries.tooltipRow(barValues, 1)?.color).toBe("yellow");
+  expect(barSeries.legend(barValues, barValues, 1)[0]?.color).toBe("yellow");
+
+  const lineSeries = createIndicatorSeries({
+    id: "line",
+    label: "Line",
+    color: "white",
+  });
+  const lineValues: IndicatorPoint[] = [
+    { time: 1, value: 1 },
+    { time: 2, value: 2, color: "yellow" },
+    { time: 3, value: 3 },
+  ];
+  engine.viewEnd = lineValues.length;
+  const strokeColors: string[] = [];
+  const lineContext = {
+    strokeStyle: "",
+    lineWidth: 0,
+    lineJoin: "",
+    lineCap: "",
+    save: vi.fn(),
+    restore: vi.fn(),
+    beginPath: vi.fn(),
+    moveTo: vi.fn(),
+    lineTo: vi.fn(),
+    stroke: vi.fn(function (this: { strokeStyle: string }) {
+      strokeColors.push(this.strokeStyle);
+    }),
+  } as unknown as CanvasRenderingContext2D;
+  lineSeries.render(
+    lineContext,
+    { h: 100 } as never,
+    engine as never,
+    lineValues,
+    lineValues,
+    {},
+    0,
+    3,
+  );
+  expect(strokeColors).toEqual(["white", "yellow"]);
+});

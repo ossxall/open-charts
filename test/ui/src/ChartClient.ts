@@ -10,6 +10,8 @@ import type {
   ChartDocument,
   CustomLineCommand,
   CustomSeriesSnapshot,
+  PrimitiveVisualAnnotation,
+  PrimitiveVisualSnapshot,
   SeriesSnapshot,
   ValuePoint,
 } from "../../ChartGenerator";
@@ -21,15 +23,23 @@ type CandlePoint = {
   low: number;
   close: number;
   volume: number;
+  color?: string;
 };
 
 type EmptyParams = Record<string, never>;
+type VisualState = { current: PrimitiveVisualSnapshot };
+
+const EMPTY_VISUAL: PrimitiveVisualSnapshot = {
+  pointColors: [],
+  annotations: [],
+};
 
 interface MountedChart {
   host: HTMLElement;
   engine: ChartEngine;
   structure: string;
   customCommands: Map<string, { current: readonly CustomLineCommand[] }>;
+  visuals: Map<string, VisualState>;
 }
 
 interface ViewState {
@@ -116,10 +126,11 @@ export class ChartClient {
       string,
       { current: readonly CustomLineCommand[] }
     >();
+    const visuals = new Map<string, VisualState>();
     const instances = snapshot.series.map((series) => ({
       series,
       instance: engine.api.addSeries(
-        createDefinition(series, customCommands),
+        createDefinition(series, customCommands, visuals),
       ),
     }));
     for (const entry of instances) {
@@ -127,7 +138,7 @@ export class ChartClient {
     }
     engine.api.assertSeriesTimeAlignment();
 
-    return { host, engine, structure, customCommands };
+    return { host, engine, structure, customCommands, visuals };
   }
 
   private updateMountedChart(
@@ -139,6 +150,8 @@ export class ChartClient {
 
     engine.api.applyOptions({ legend: snapshot.title });
     for (const series of snapshot.series) {
+      const visualState = mounted.visuals.get(series.id);
+      if (visualState) visualState.current = series.visual ?? EMPTY_VISUAL;
       if (series.type === "custom") {
         const commandState = mounted.customCommands.get(series.id);
         if (commandState) commandState.current = series.commands;
@@ -222,48 +235,64 @@ function restoreViewState(engine: ChartEngine, state: ViewState): void {
 function createDefinition(
   series: SeriesSnapshot,
   customCommands: Map<string, { current: readonly CustomLineCommand[] }>,
+  visuals: Map<string, VisualState>,
 ) {
+  const visualState: VisualState = {
+    current: series.visual ?? EMPTY_VISUAL,
+  };
+  visuals.set(series.id, visualState);
+
   switch (series.type) {
     case "candles":
-      return createCandleDefinition(series);
+      return createCandleDefinition(series, visualState);
     case "custom":
       {
         const commandState = { current: series.commands };
         customCommands.set(series.id, commandState);
-        return createCustomDefinition(series, commandState);
+        return createCustomDefinition(series, commandState, visualState);
       }
     case "histogram":
     case "line":
     case "step":
     case "dots":
     case "area":
-      return createIndicatorSeries({
-        id: series.id,
-        label: series.label,
-        color: series.color,
-        visual: {
-          kind: series.type === "histogram" ? "bars" : series.type,
+      return withVisualAnnotations(
+        createIndicatorSeries({
+          id: series.id,
+          label: series.label,
           color: series.color,
-          lineWidth: series.lineWidth,
-          layer: series.layer,
-          priceTagColor: series.priceTagColor,
-          ...(series.type === "histogram" || series.type === "area"
-            ? { baseValue: series.baseValue }
-            : {}),
-          ...(series.type === "histogram"
-            ? { negativeColor: series.negativeColor }
-            : {}),
-        },
-      });
+          visual: {
+            kind: series.type === "histogram" ? "bars" : series.type,
+            color: series.color,
+            lineWidth: series.lineWidth,
+            layer: series.layer,
+            priceTagColor: series.priceTagColor,
+            ...(series.type === "histogram" || series.type === "area"
+              ? { baseValue: series.baseValue }
+              : {}),
+            ...(series.type === "histogram"
+              ? { negativeColor: series.negativeColor }
+              : {}),
+          },
+        }),
+        visualState,
+      );
   }
 }
 
 function seriesData(series: SeriesSnapshot): readonly unknown[] {
-  return series.data;
+  const pointColors = new Map(
+    (series.visual?.pointColors ?? []).map(({ time, color }) => [time, color]),
+  );
+  return series.data.map((point) => {
+    const color = pointColors.get(point.time);
+    return color === undefined ? { ...point } : { ...point, color };
+  });
 }
 
 function createCandleDefinition(
   snapshot: CandleSeriesSnapshot,
+  visualState: VisualState,
 ): SeriesDefinition<CandlePoint, CandlePoint, EmptyParams> {
   return {
     id: snapshot.id,
@@ -307,9 +336,10 @@ function createCandleDefinition(
         const openY = engine.utils.yOf(candle.open, pane, priceMin, priceMax);
         const closeY = engine.utils.yOf(candle.close, pane, priceMin, priceMax);
         const color =
-          candle.close >= candle.open
+          candle.color ??
+          (candle.close >= candle.open
             ? snapshot.bullColor
-            : snapshot.bearColor;
+            : snapshot.bearColor);
 
         ctx.strokeStyle = color;
         ctx.beginPath();
@@ -331,15 +361,27 @@ function createCandleDefinition(
       }
 
       ctx.restore();
+      drawPrimitiveAnnotations(
+        ctx,
+        pane,
+        engine,
+        visualState.current.annotations,
+        values.map((point) => point.time),
+        start,
+        end,
+        priceMin,
+        priceMax,
+      );
     },
 
     tooltipRow(values, index) {
       const candle = values[index];
       if (!candle) return null;
       const color =
-        candle.close >= candle.open
+        candle.color ??
+        (candle.close >= candle.open
           ? snapshot.bullColor
-          : snapshot.bearColor;
+          : snapshot.bearColor);
       return {
         label: snapshot.label,
         value: `O ${candle.open.toFixed(2)}  H ${candle.high.toFixed(2)}  L ${candle.low.toFixed(2)}  C ${candle.close.toFixed(2)}`,
@@ -350,7 +392,17 @@ function createCandleDefinition(
     priceTags(_data, values) {
       const last = values.at(-1);
       return last
-        ? [{ value: last.close, color: snapshot.bullColor, label: "" }]
+        ? [
+            {
+              value: last.close,
+              color:
+                last.color ??
+                (last.close >= last.open
+                  ? snapshot.bullColor
+                  : snapshot.bearColor),
+              label: "",
+            },
+          ]
         : [];
     },
 
@@ -370,9 +422,10 @@ function createCandleDefinition(
       const candle = data[index];
       if (!candle) return [];
       const color =
-        candle.close >= candle.open
+        candle.color ??
+        (candle.close >= candle.open
           ? snapshot.bullColor
-          : snapshot.bearColor;
+          : snapshot.bearColor);
       return [
         { label: "O", value: candle.open.toFixed(2), color },
         { label: "H", value: candle.high.toFixed(2), color },
@@ -384,9 +437,45 @@ function createCandleDefinition(
   };
 }
 
+function withVisualAnnotations(
+  definition: ReturnType<typeof createIndicatorSeries>,
+  visualState: VisualState,
+): ReturnType<typeof createIndicatorSeries> {
+  const render = definition.render;
+  return {
+    ...definition,
+    render(
+      ctx,
+      pane,
+      engine,
+      data,
+      values,
+      params,
+      priceMin,
+      priceMax,
+    ) {
+      render(ctx, pane, engine, data, values, params, priceMin, priceMax);
+      const start = Math.max(0, Math.floor(engine.viewStart));
+      const end = Math.min(values.length, Math.ceil(engine.viewEnd));
+      drawPrimitiveAnnotations(
+        ctx,
+        pane,
+        engine,
+        visualState.current.annotations,
+        values.map((point) => point.time),
+        start,
+        end,
+        priceMin,
+        priceMax,
+      );
+    },
+  };
+}
+
 function createCustomDefinition(
   snapshot: CustomSeriesSnapshot,
   commandState: { current: readonly CustomLineCommand[] },
+  visualState: VisualState,
 ): SeriesDefinition<ValuePoint, ValuePoint, EmptyParams> {
   return {
     id: snapshot.id,
@@ -430,8 +519,25 @@ function createCustomDefinition(
           end,
           priceMin,
           priceMax,
+          new Map(
+            visualState.current.pointColors.map(({ time, color }) => [
+              time,
+              color,
+            ]),
+          ),
         );
       }
+      drawPrimitiveAnnotations(
+        ctx,
+        pane,
+        engine,
+        visualState.current.annotations,
+        values.map((point) => point.time),
+        start,
+        end,
+        priceMin,
+        priceMax,
+      );
     },
 
     tooltipRow(values, index) {
@@ -440,7 +546,7 @@ function createCustomDefinition(
       return {
         label: snapshot.label,
         value: point.value.toPrecision(8),
-        color: snapshot.color,
+        color: point.color ?? snapshot.color,
       };
     },
 
@@ -449,7 +555,13 @@ function createCustomDefinition(
         .reverse()
         .find((point) => point.value !== null);
       return latest
-        ? [{ value: latest.value!, color: snapshot.priceTagColor, label: "" }]
+        ? [
+            {
+              value: latest.value!,
+              color: latest.color ?? snapshot.priceTagColor,
+              label: "",
+            },
+          ]
         : [];
     },
 
@@ -480,7 +592,7 @@ function createCustomDefinition(
         {
           label: snapshot.label,
           value: point.value.toPrecision(8),
-          color: snapshot.color,
+          color: point.color ?? snapshot.color,
         },
       ];
     },
@@ -497,16 +609,15 @@ function drawCustomLine(
   end: number,
   priceMin: number,
   priceMax: number,
+  pointColors: ReadonlyMap<number, string>,
 ): void {
   ctx.save();
-  ctx.strokeStyle = command.color;
   ctx.lineWidth = command.lineWidth;
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
-  ctx.beginPath();
 
   const visibleEnd = end - 1;
-  let previous: { index: number; value: number } | null = null;
+  let previous: { index: number; value: number; time: number } | null = null;
   for (const point of command.points) {
     const index = point ? timeToIndex.get(point.time) : undefined;
     if (!point || index === undefined) {
@@ -514,10 +625,12 @@ function drawCustomLine(
       continue;
     }
 
-    const current = { index, value: point.value };
+    const current = { index, value: point.value, time: point.time };
     if (previous && visibleEnd >= start) {
       const clipped = clipLineSegment(previous, current, start, visibleEnd);
       if (clipped) {
+        ctx.strokeStyle = pointColors.get(previous.time) ?? command.color;
+        ctx.beginPath();
         ctx.moveTo(engine.utils.xOf(clipped.startIndex), engine.utils.yOf(
           clipped.startValue,
           pane,
@@ -530,12 +643,104 @@ function drawCustomLine(
           priceMin,
           priceMax,
         ));
+        ctx.stroke();
       }
     }
     previous = current;
   }
 
+  ctx.restore();
+}
+
+function drawPrimitiveAnnotations(
+  ctx: CanvasRenderingContext2D,
+  pane: MainPane,
+  engine: ChartEngine,
+  annotations: readonly PrimitiveVisualAnnotation[],
+  times: readonly number[],
+  start: number,
+  end: number,
+  priceMin: number,
+  priceMax: number,
+): void {
+  if (annotations.length === 0 || end <= start) return;
+  const timeToIndex = new Map(times.map((time, index) => [time, index]));
+
+  for (const annotation of annotations) {
+    const index = timeToIndex.get(annotation.time);
+    if (index === undefined || index < start || index >= end) continue;
+
+    const x = engine.utils.xOf(index);
+    const y = engine.utils.yOf(annotation.value, pane, priceMin, priceMax);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+
+    if (annotation.type === "marker") {
+      drawPrimitiveMarker(ctx, annotation, x, y);
+      if (annotation.label) {
+        drawPrimitiveLabel(ctx, annotation.label, annotation.color, x + 7, y - 8);
+      }
+    } else {
+      drawPrimitiveLabel(ctx, annotation.text, annotation.color, x + 5, y - 8);
+    }
+  }
+}
+
+function drawPrimitiveMarker(
+  ctx: CanvasRenderingContext2D,
+  marker: Extract<PrimitiveVisualAnnotation, { type: "marker" }>,
+  x: number,
+  y: number,
+): void {
+  const radius = 5;
+  ctx.save();
+  ctx.beginPath();
+  switch (marker.shape) {
+    case "circle":
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
+      break;
+    case "diamond":
+      ctx.moveTo(x, y - radius);
+      ctx.lineTo(x + radius, y);
+      ctx.lineTo(x, y + radius);
+      ctx.lineTo(x - radius, y);
+      ctx.closePath();
+      break;
+    case "arrowUp":
+      ctx.moveTo(x, y - radius);
+      ctx.lineTo(x + radius, y + radius);
+      ctx.lineTo(x - radius, y + radius);
+      ctx.closePath();
+      break;
+    case "arrowDown":
+      ctx.moveTo(x - radius, y - radius);
+      ctx.lineTo(x + radius, y - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.closePath();
+      break;
+  }
+  ctx.fillStyle = marker.color;
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = 1;
+  ctx.fill();
   ctx.stroke();
+  ctx.restore();
+}
+
+function drawPrimitiveLabel(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  color: string,
+  x: number,
+  y: number,
+): void {
+  ctx.save();
+  ctx.font = "11px sans-serif";
+  ctx.textBaseline = "middle";
+  const width = ctx.measureText(text).width;
+  ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+  ctx.fillRect(x - 3, y - 7, width + 6, 14);
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
   ctx.restore();
 }
 

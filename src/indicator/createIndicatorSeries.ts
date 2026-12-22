@@ -11,6 +11,8 @@ import type {
 export interface IndicatorPoint {
   time: number;
   value: number | null;
+  /** Optional per-point visual override supplied by snapshot adapters. */
+  color?: string;
 }
 
 export interface IndicatorSeriesOptions {
@@ -104,6 +106,9 @@ export function createIndicatorSeries(
           x: engine.utils.xOf(index),
           y: engine.utils.yOf(value, pane, priceMin, priceMax),
           value,
+          ...(values[index]?.color === undefined
+            ? {}
+            : { color: values[index]!.color }),
         });
       }
       flush();
@@ -115,15 +120,22 @@ export function createIndicatorSeries(
       return {
         label: options.label,
         value: formatValue(value),
-        color,
+        color: values[index]?.color ?? color,
       };
     },
 
     priceTags(_data, values) {
-      const value = latestFiniteValue(values);
-      return value === null
+      const index = latestFiniteIndex(values);
+      const point = index === null ? undefined : values[index];
+      return point === undefined
         ? []
-        : [{ value, color: visual.priceTagColor ?? color, label: "" }];
+        : [
+            {
+              value: point.value!,
+              color: visual.priceTagColor ?? point.color ?? color,
+              label: "",
+            },
+          ];
     },
 
     valueRange(
@@ -159,7 +171,13 @@ export function createIndicatorSeries(
       ) {
         return [];
       }
-      return [{ label: options.label, value: formatValue(value), color }];
+      return [
+        {
+          label: options.label,
+          value: formatValue(value),
+          color: values[index]?.color ?? color,
+        },
+      ];
     },
   };
 }
@@ -168,7 +186,12 @@ function drawSegment(
   ctx: CanvasRenderingContext2D,
   pane: MainPane,
   engine: ChartEngine,
-  points: readonly { x: number; y: number; value: number }[],
+  points: readonly {
+    x: number;
+    y: number;
+    value: number;
+    color?: string;
+  }[],
   kind: NonNullable<IndicatorVisual["kind"]> | "line",
   color: string,
   negativeColor: string,
@@ -184,7 +207,8 @@ function drawSegment(
     for (const point of points) {
       const top = Math.min(point.y, zeroY);
       const height = Math.max(1, Math.abs(point.y - zeroY));
-      ctx.fillStyle = point.value < baseline ? negativeColor : color;
+      ctx.fillStyle =
+        point.color ?? (point.value < baseline ? negativeColor : color);
       ctx.fillRect(Math.round(point.x - width / 2), top, width, height);
     }
     return;
@@ -192,8 +216,8 @@ function drawSegment(
 
   if (kind === "dots") {
     ctx.save();
-    ctx.fillStyle = color;
     for (const point of points) {
+      ctx.fillStyle = point.color ?? color;
       ctx.beginPath();
       ctx.arc(point.x, point.y, Math.max(2, lineWidth + 1), 0, Math.PI * 2);
       ctx.fill();
@@ -206,41 +230,54 @@ function drawSegment(
     const baselineY = engine.utils.yOf(baseline, pane, priceMin, priceMax);
     ctx.save();
     ctx.globalAlpha = fillOpacity;
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(points[0]!.x, baselineY);
-    for (const point of points) ctx.lineTo(point.x, point.y);
-    ctx.lineTo(points.at(-1)!.x, baselineY);
-    ctx.closePath();
-    ctx.fill();
+    for (let index = 0; index < points.length - 1; index += 1) {
+      const current = points[index]!;
+      const next = points[index + 1]!;
+      ctx.fillStyle = current.color ?? color;
+      ctx.beginPath();
+      ctx.moveTo(current.x, baselineY);
+      ctx.lineTo(current.x, current.y);
+      ctx.lineTo(next.x, next.y);
+      ctx.lineTo(next.x, baselineY);
+      ctx.closePath();
+      ctx.fill();
+    }
     ctx.restore();
   }
 
   ctx.save();
-  ctx.strokeStyle = color;
   ctx.lineWidth = lineWidth;
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
-  ctx.beginPath();
-  ctx.moveTo(points[0]!.x, points[0]!.y);
-  for (let index = 1; index < points.length; index += 1) {
-    const previous = points[index - 1]!;
-    const current = points[index]!;
+  if (points.length === 1) {
+    ctx.strokeStyle = points[0]!.color ?? color;
+    ctx.beginPath();
+    ctx.moveTo(points[0]!.x, points[0]!.y);
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+  for (let index = 0; index < points.length - 1; index += 1) {
+    const previous = points[index]!;
+    const current = points[index + 1]!;
+    ctx.strokeStyle = previous.color ?? color;
+    ctx.beginPath();
+    ctx.moveTo(previous.x, previous.y);
     if (kind === "step") {
       ctx.lineTo(current.x, previous.y);
     }
     ctx.lineTo(current.x, current.y);
+    ctx.stroke();
   }
-  ctx.stroke();
   ctx.restore();
 }
 
-function latestFiniteValue(
+function latestFiniteIndex(
   values: readonly IndicatorPoint[],
 ): number | null {
   for (let index = values.length - 1; index >= 0; index -= 1) {
     const value = values[index]?.value;
-    if (typeof value === "number" && Number.isFinite(value)) return value;
+    if (typeof value === "number" && Number.isFinite(value)) return index;
   }
   return null;
 }
