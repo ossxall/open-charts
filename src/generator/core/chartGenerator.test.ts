@@ -35,6 +35,15 @@ test("build rejects series that do not match the chart timeline", () => {
   expect(() => generator.build()).toThrow(/expected 2 for its timeline/);
 });
 
+test("build requires an explicit timeline for charts without candles", () => {
+  const generator = new ChartGenerator();
+  generator.createChart().line([1, 2]);
+
+  expect(() => generator.build()).toThrow(
+    /Charts without candles require an explicit timeline/,
+  );
+});
+
 test("snapshots candle data without retaining mutable input objects", () => {
   const source = [
     { time: 100, open: 10, high: 12, low: 9, close: 11, volume: 5 },

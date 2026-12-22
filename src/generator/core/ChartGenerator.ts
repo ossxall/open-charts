@@ -245,13 +245,17 @@ export class ChartBuilder {
       (series): series is Extract<PendingSeries, { type: "candles" }> =>
         series.type === "candles",
     );
+    if (
+      this.timeline === undefined &&
+      candleSeries === undefined &&
+      this.pending.length > 0
+    ) {
+      throw new Error("Charts without candles require an explicit timeline");
+    }
     const inferredTimeline =
       this.timeline ??
       candleSeries?.data.map((bar) => bar.time) ??
-      Array.from(
-        { length: Math.max(0, ...this.pending.map((series) => series.data.length)) },
-        (_, index) => index,
-      );
+      [];
     const times = validateTimeline(inferredTimeline);
     const ids = new Set<string>();
 
