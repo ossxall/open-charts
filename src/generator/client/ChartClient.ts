@@ -4,7 +4,7 @@ import {
   type ChartEngine,
   type MainPane,
   type SeriesDefinition,
-} from "../../../src/index";
+} from "../../index";
 import type {
   CandleSeriesSnapshot,
   ChartDocument,

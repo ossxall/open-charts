@@ -1,4 +1,4 @@
-import type { OHLCV } from "./utils";
+import type { OHLCV } from "../../../test/utils";
 
 export type ScalarValue = number | null;
 export type PrimitiveKind = "line" | "step" | "dots" | "area" | "histogram";
