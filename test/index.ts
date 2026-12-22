@@ -105,8 +105,6 @@ export function MACD(
 
 //--------------------------------------------- VISUAL CONTRACT -----
 
-const startTime = 1_704_067_200;
-
 const ohlcvData = createOHLCV(1000);
 
 const chartTimes = ohlcvData.map((bar) => bar.time);
