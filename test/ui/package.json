@@ -4,16 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "predev": "npm --prefix ../.. run build",
     "dev": "vite",
-    "prebuild": "npm --prefix ../.. run build",
     "build": "run-p type-check \"build-only {@}\" --",
     "preview": "vite preview",
     "build-only": "vite build",
     "type-check": "vue-tsc --build"
   },
   "dependencies": {
-    "open-charts": "file:../..",
     "pinia": "^4.1.0",
     "vue": "^3.5.47"
   },
