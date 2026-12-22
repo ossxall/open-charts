@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createOHLCV } from "./utils";
 
 export const IndicatorInputSchema = z.object({ C: z.array(z.number().finite()).readonly() }).strict();
 export const IndicatorOptionsSchema = z.object({ period: z.number().finite().int().min(1).max(10000).default(14) }).strict();
@@ -146,3 +147,9 @@ export function calculate(input: IndicatorInput, options?: IndicatorOptions): (n
 
   return result;
 }
+
+
+const rsiInput = createOHLCV(100).map((bar) => bar.close);
+const rsiOutput = calculate({ C: rsiInput });
+
+console.log(rsiOutput);
