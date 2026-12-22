@@ -17,11 +17,19 @@ class HttpError extends Error {
 }
 
 export function createCompilerServer() {
+  let nextRequestId = 1;
+
   return createServer((request, response) => {
-    void handleRequest(request, response).catch((error: unknown) => {
+    const requestId = nextRequestId++;
+    console.info(
+      `[server:${requestId}] ${request.method ?? "UNKNOWN"} ${request.url ?? "/"}`,
+    );
+
+    void handleRequest(request, response, requestId).catch((error: unknown) => {
       const status = error instanceof HttpError ? error.statusCode : 500;
       const message =
         error instanceof Error ? error.message : "Unexpected compiler server error.";
+      console.error(`[server:${requestId}] Request failed (${status}): ${message}`);
       sendJson(response, status, { error: message });
     });
   });
@@ -30,6 +38,7 @@ export function createCompilerServer() {
 async function handleRequest(
   request: IncomingMessage,
   response: ServerResponse,
+  requestId: number,
 ): Promise<void> {
   const requestUrl = new URL(
     request.url ?? "/",
@@ -38,7 +47,11 @@ async function handleRequest(
 
   if (request.method === "GET" && requestUrl.pathname === "/api/contract") {
     const source = await readFile(CONTRACT_PATH, "utf8");
-    sendJson(response, 200, { source: extractContract(source) });
+    const contract = extractContract(source);
+    console.info(
+      `[server:${requestId}] Loaded the editor contract (${contract.length} characters).`,
+    );
+    sendJson(response, 200, { source: contract });
     return;
   }
 
@@ -53,11 +66,26 @@ async function handleRequest(
       throw new HttpError("Request body must contain a source string.", 400);
     }
 
-    const result = await compileContract(body.source);
+    console.info(
+      `[server:${requestId}] Received compile request (${body.source.length} source characters).`,
+    );
+    const result = await compileContract(body.source, {
+      log: (message) => console.info(`[compiler:${requestId}] ${message}`),
+    });
+    if (result.ok) {
+      console.info(
+        `[server:${requestId}] Compilation succeeded; returning the chart document.`,
+      );
+    } else {
+      console.info(
+        `[server:${requestId}] Compilation returned ${result.errors.length} diagnostic(s).`,
+      );
+    }
     sendJson(response, 200, result);
     return;
   }
 
+  console.info(`[server:${requestId}] No matching route.`);
   sendJson(response, 404, { error: "Not found." });
 }
 
@@ -121,6 +149,6 @@ if (isMain) {
   const server = createCompilerServer();
 
   server.listen(port, host, () => {
-    console.log(`Compiler server listening on http://${host}:${port}`);
+    console.info(`[server] Listening on http://${host}:${port}`);
   });
 }

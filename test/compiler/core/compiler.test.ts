@@ -4,13 +4,14 @@ import { compileContract } from "./compiler.js";
 import { createCompilerServer } from "../server.js";
 
 test("runs a contract and returns a chart document", async () => {
+  const logs: string[] = [];
   const result = await compileContract(`
     export function run({ ChartGenerator, ohlcvData }) {
       const chart = new ChartGenerator();
       chart.createChart({ id: "price", title: "Price" }).candles(ohlcvData);
       return chart.build();
     }
-  `);
+  `, { log: (message) => logs.push(message) });
 
   assert.equal(result.ok, true);
   if (!result.ok) return;
@@ -18,6 +19,8 @@ test("runs a contract and returns a chart document", async () => {
   assert.equal(result.document.schemaVersion, 1);
   assert.equal(result.document.charts.length, 1);
   assert.equal(result.document.charts[0]?.series[0]?.type, "candles");
+  assert.ok(logs.some((message) => message.includes("Executing run(context)")));
+  assert.ok(logs.some((message) => message.includes("Validation succeeded")));
 });
 
 test("reports syntax errors without executing a contract", async () => {

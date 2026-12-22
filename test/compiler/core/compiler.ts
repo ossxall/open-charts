@@ -24,15 +24,28 @@ type ContractModule = {
   run?: (context: ContractContext) => unknown | Promise<unknown>;
 };
 
-export async function compileContract(source: string): Promise<CompileResponse> {
+export interface CompileOptions {
+  log?: (message: string) => void;
+}
+
+export async function compileContract(
+  source: string,
+  options: CompileOptions = {},
+): Promise<CompileResponse> {
+  log(options, `Starting compilation (${typeof source === "string" ? source.length : 0} source characters).`);
+
   if (typeof source !== "string" || source.trim().length === 0) {
-    return failure("Contract source must not be empty.");
+    return failure("Contract source must not be empty.", options);
   }
   if (source.length > MAX_SOURCE_LENGTH) {
-    return failure(`Contract source exceeds ${MAX_SOURCE_LENGTH} characters.`);
+    return failure(
+      `Contract source exceeds ${MAX_SOURCE_LENGTH} characters.`,
+      options,
+    );
   }
 
   try {
+    log(options, "Parsing the contract and checking its imports.");
     const sourceFile = ts.createSourceFile(
       "contract.ts",
       source,
@@ -50,9 +63,11 @@ export async function compileContract(source: string): Promise<CompileResponse> 
     ) {
       return failure(
         "Contract imports are supplied by the compiler. Use the values provided to run(context).",
+        options,
       );
     }
 
+    log(options, "Transpiling TypeScript to JavaScript.");
     const transpiled = ts.transpileModule(source, {
       fileName: "contract.ts",
       reportDiagnostics: true,
@@ -67,32 +82,51 @@ export async function compileContract(source: string): Promise<CompileResponse> 
       .map(formatDiagnostic);
 
     if (syntaxErrors.length > 0) {
+      log(options, `Transpilation failed with ${syntaxErrors.length} error(s).`);
       return { ok: false, errors: syntaxErrors };
     }
+    log(
+      options,
+      `Transpilation completed (${Buffer.byteLength(transpiled.outputText)} output bytes).`,
+    );
 
     const moduleUrl = `data:text/javascript;base64,${Buffer.from(
       transpiled.outputText,
       "utf8",
     ).toString("base64")}`;
+    log(options, "Loading the contract module.");
     const contract = (await import(moduleUrl)) as ContractModule;
 
     if (typeof contract.run !== "function") {
-      return failure("Contract must export a run(context) function.");
+      return failure("Contract must export a run(context) function.", options);
     }
 
+    log(options, `Preparing ${OHLCV_BAR_COUNT} OHLCV bars and the chart API.`);
     const ohlcvData = Object.freeze(
       createOHLCV(OHLCV_BAR_COUNT).map((bar) => Object.freeze(bar)),
     );
+    log(options, "Executing run(context).");
     const result = await contract.run(
       Object.freeze({ ChartGenerator, ohlcvData }),
+    );
+    log(options, "Contract execution completed. Validating the chart document.");
+
+    const document = validateChartDocument(result);
+    const seriesCount = document.charts.reduce(
+      (total, chart) => total + chart.series.length,
+      0,
+    );
+    log(
+      options,
+      `Validation succeeded (${document.charts.length} chart(s), ${seriesCount} series).`,
     );
 
     return {
       ok: true,
-      document: validateChartDocument(result),
+      document,
     };
   } catch (error) {
-    return failure(errorMessage(error));
+    return failure(errorMessage(error), options);
   }
 }
 
@@ -206,6 +240,11 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function failure(message: string): CompileResponse {
+function log(options: CompileOptions, message: string): void {
+  options.log?.(message);
+}
+
+function failure(message: string, options: CompileOptions): CompileResponse {
+  log(options, `Compilation failed: ${message}`);
   return { ok: false, errors: [message] };
 }
