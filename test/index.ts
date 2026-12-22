@@ -1,13 +1,20 @@
 import { z } from "zod";
 import { createOHLCV } from "./utils";
 
-export const IndicatorInputSchema = z.object({ C: z.array(z.number().finite()).readonly() }).strict();
-export const IndicatorOptionsSchema = z.object({ period: z.number().finite().int().min(1).max(10000).default(14) }).strict();
+export const IndicatorInputSchema = z
+  .object({ C: z.array(z.number().finite()).readonly() })
+  .strict();
+export const IndicatorOptionsSchema = z
+  .object({ period: z.number().finite().int().min(1).max(10000).default(14) })
+  .strict();
 
 export type IndicatorInput = z.input<typeof IndicatorInputSchema>;
 export type IndicatorOptions = z.input<typeof IndicatorOptionsSchema>;
 
-export function calculate(input: IndicatorInput, options?: IndicatorOptions): (number | null)[] {
+export function calculate(
+  input: IndicatorInput,
+  options?: IndicatorOptions,
+): (number | null)[] {
   const parsedInput = IndicatorInputSchema.parse(input);
   const parsedOptions = IndicatorOptionsSchema.parse(options ?? {});
 
@@ -105,7 +112,10 @@ export function calculate(input: IndicatorInput, options?: IndicatorOptions): (n
       const initialAvgGain = sumGain / p;
       const initialAvgLoss = sumLoss / p;
 
-      if (!Number.isFinite(initialAvgGain) || !Number.isFinite(initialAvgLoss)) {
+      if (
+        !Number.isFinite(initialAvgGain) ||
+        !Number.isFinite(initialAvgLoss)
+      ) {
         result[i] = null;
         resetState();
         continue;
@@ -123,8 +133,8 @@ export function calculate(input: IndicatorInput, options?: IndicatorOptions): (n
         result[i] = value;
       }
     } else {
-      const nextAvgGain = ((avgGain * (p - 1)) + gain) / p;
-      const nextAvgLoss = ((avgLoss * (p - 1)) + loss) / p;
+      const nextAvgGain = (avgGain * (p - 1) + gain) / p;
+      const nextAvgLoss = (avgLoss * (p - 1) + loss) / p;
 
       if (!Number.isFinite(nextAvgGain) || !Number.isFinite(nextAvgLoss)) {
         result[i] = null;
@@ -148,8 +158,142 @@ export function calculate(input: IndicatorInput, options?: IndicatorOptions): (n
   return result;
 }
 
+//---------------------------------------------
 
-const rsiInput = createOHLCV(100).map((bar) => bar.close);
-const rsiOutput = calculate({ C: rsiInput });
+export function EMA(values: readonly number[], period = 30): number[] {
+  if (!Number.isInteger(period) || period < 2 || period > 100000) {
+    throw new RangeError("period debe ser un entero entre 2 y 100000");
+  }
 
-console.log(rsiOutput);
+  const out = new Array<number>(values.length).fill(NaN);
+
+  // Omite los NaN iniciales (útil al encadenar indicadores)
+  let start = 0;
+  while (start < values.length && Number.isNaN(values[start])) start++;
+
+  const seedIndex = start + period - 1;
+  if (seedIndex >= values.length) return out; // datos insuficientes
+
+  // Semilla: SMA de los primeros `period` valores
+  let sum = 0;
+  for (let i = start; i <= seedIndex; i++) sum += values[i];
+
+  let ema = sum / period;
+  out[seedIndex] = ema;
+
+  const k = 2 / (period + 1);
+  for (let i = seedIndex + 1; i < values.length; i++) {
+    ema = (values[i] - ema) * k + ema;
+    out[i] = ema;
+  }
+
+  return out;
+}
+
+//-----------------------------------------------------------------
+
+export interface MACDResult {
+  macd: number[];
+  signal: number[];
+  histogram: number[];
+}
+
+export function MACD(
+  values: readonly number[],
+  fastPeriod = 12,
+  slowPeriod = 26,
+  signalPeriod = 9,
+): MACDResult {
+  if (!Number.isInteger(signalPeriod) || signalPeriod < 1) {
+    throw new RangeError("signalPeriod debe ser un entero >= 1");
+  }
+  // TA-Lib intercambia los periodos si vienen invertidos
+  if (slowPeriod < fastPeriod)
+    [fastPeriod, slowPeriod] = [slowPeriod, fastPeriod];
+
+  let start = 0;
+  while (start < values.length && Number.isNaN(values[start])) start++;
+
+  const slow = EMA(values, slowPeriod);
+
+  // Como TA-Lib: la EMA rápida arranca más tarde, para que su semilla
+  // termine en la misma vela que la semilla de la EMA lenta
+  const offset = start + slowPeriod - fastPeriod;
+  const fast = EMA(values.slice(offset), fastPeriod);
+
+  const line = values.map((_, i) =>
+    i < offset ? NaN : fast[i - offset] - slow[i],
+  );
+  const signal = signalPeriod === 1 ? [...line] : EMA(line, signalPeriod);
+
+  // TA-Lib devuelve las tres series a partir de la primera señal válida
+  const macd = line.map((v, i) => (Number.isNaN(signal[i]) ? NaN : v));
+  const histogram = macd.map((v, i) => v - signal[i]);
+
+  return { macd, signal, histogram };
+}
+
+//---------------------------------------------
+const ohlcvData = createOHLCV(1000);
+
+const emaOutput = EMA(
+  ohlcvData.map((bar) => bar.close),
+  55,
+);
+const macdOutput = MACD(ohlcvData.map((bar) => bar.close));
+
+const engine = ChartGenerator();
+
+//Each chart has only one a main pane.
+//The first series is the one that defines scales.
+//
+const chart1 = engine.createChart();
+chart1.candles(ohlcvData);
+chart1.custom(
+  emaOutput,
+  {
+    id: "ema55",
+    overlay: true, //background/foreground
+    color: "orange",
+  },
+  (ctx: any) => {
+    //EMA visual TODO.
+    ctx.line(100, 100, 200, 200);
+  },
+);
+
+const chart2 = engine.createChart();
+
+chart2.line(
+  macdOutput.macd,
+  {
+    color: "white",
+  },
+  (ctx: any) => {
+    //Custom 
+  },
+);
+
+chart2.line(
+  macdOutput.signal,
+  {
+    color: "yellow",
+  },
+  (ctx: any) => {
+    //Custom 
+  },
+);
+
+chart2.histogram(
+  macdOutput.histogram,
+  {
+    color: "purple",
+  },
+  (ctx: any) => {
+    //Custom 
+  },
+);
+
+
+
+engine.update()
