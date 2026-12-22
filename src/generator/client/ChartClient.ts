@@ -24,7 +24,10 @@ type CandlePoint = {
 };
 
 type EmptyParams = Record<string, never>;
-type VisualState = { current: PrimitiveVisualSnapshot };
+interface VisualState {
+  current: PrimitiveVisualSnapshot;
+  pointColorsByTime: ReadonlyMap<number, string>;
+}
 
 const EMPTY_VISUAL: PrimitiveVisualSnapshot = {
   pointColors: [],
@@ -148,7 +151,9 @@ export class ChartClient {
     engine.api.applyOptions({ legend: snapshot.title });
     for (const series of snapshot.series) {
       const visualState = mounted.visuals.get(series.id);
-      if (visualState) visualState.current = series.visual ?? EMPTY_VISUAL;
+      if (visualState) {
+        setVisualState(visualState, series.visual ?? EMPTY_VISUAL);
+      }
       if (series.type === "custom") {
         const commandState = mounted.customCommands.get(series.id);
         if (commandState) commandState.current = series.commands;
@@ -234,9 +239,7 @@ function createDefinition(
   customCommands: Map<string, { current: readonly CustomLineCommand[] }>,
   visuals: Map<string, VisualState>,
 ) {
-  const visualState: VisualState = {
-    current: series.visual ?? EMPTY_VISUAL,
-  };
+  const visualState = createVisualState(series.visual ?? EMPTY_VISUAL);
   visuals.set(series.id, visualState);
 
   switch (series.type) {
@@ -287,10 +290,40 @@ function seriesData(series: SeriesSnapshot): readonly unknown[] {
   });
 }
 
+function createTimeToIndex(
+  points: readonly { time: number }[],
+): ReadonlyMap<number, number> {
+  const timeToIndex = new Map<number, number>();
+  points.forEach((point, index) => timeToIndex.set(point.time, index));
+  return timeToIndex;
+}
+
+function createVisualState(snapshot: PrimitiveVisualSnapshot): VisualState {
+  return {
+    current: snapshot,
+    pointColorsByTime: createPointColorMap(snapshot),
+  };
+}
+
+function setVisualState(
+  state: VisualState,
+  snapshot: PrimitiveVisualSnapshot,
+): void {
+  state.current = snapshot;
+  state.pointColorsByTime = createPointColorMap(snapshot);
+}
+
+function createPointColorMap(
+  snapshot: PrimitiveVisualSnapshot,
+): ReadonlyMap<number, string> {
+  return new Map(snapshot.pointColors.map(({ time, color }) => [time, color]));
+}
+
 function createCandleDefinition(
   snapshot: CandleSeriesSnapshot,
   visualState: VisualState,
 ): SeriesDefinition<CandlePoint, CandlePoint, EmptyParams> {
+  let timeToIndex: ReadonlyMap<number, number> = new Map();
   return {
     id: snapshot.id,
     label: snapshot.label,
@@ -300,6 +333,7 @@ function createCandleDefinition(
     params: {},
 
     compute(data) {
+      timeToIndex = createTimeToIndex(data);
       return [...data];
     },
 
@@ -363,7 +397,7 @@ function createCandleDefinition(
         pane,
         engine,
         visualState.current.annotations,
-        values.map((point) => point.time),
+        timeToIndex,
         start,
         end,
         priceMin,
@@ -438,9 +472,16 @@ function withVisualAnnotations(
   definition: ReturnType<typeof createIndicatorSeries>,
   visualState: VisualState,
 ): ReturnType<typeof createIndicatorSeries> {
+  const compute = definition.compute;
   const render = definition.render;
+  let timeToIndex: ReadonlyMap<number, number> = new Map();
   return {
     ...definition,
+    compute(data, params) {
+      const values = compute(data, params);
+      timeToIndex = createTimeToIndex(values);
+      return values;
+    },
     render(
       ctx,
       pane,
@@ -459,7 +500,7 @@ function withVisualAnnotations(
         pane,
         engine,
         visualState.current.annotations,
-        values.map((point) => point.time),
+        timeToIndex,
         start,
         end,
         priceMin,
@@ -474,6 +515,7 @@ function createCustomDefinition(
   commandState: { current: readonly CustomLineCommand[] },
   visualState: VisualState,
 ): SeriesDefinition<ValuePoint, ValuePoint, EmptyParams> {
+  let timeToIndex: ReadonlyMap<number, number> = new Map();
   return {
     id: snapshot.id,
     label: snapshot.label,
@@ -483,6 +525,7 @@ function createCustomDefinition(
     params: {},
 
     compute(data) {
+      timeToIndex = createTimeToIndex(data);
       return [...data];
     },
 
@@ -496,9 +539,6 @@ function createCustomDefinition(
       priceMin: number,
       priceMax: number,
     ) {
-      const timeToIndex = new Map(
-        values.map((point, index) => [point.time, index]),
-      );
       const start = Math.max(0, Math.floor(engine.viewStart));
       const end = Math.min(
         values.length,
@@ -516,12 +556,7 @@ function createCustomDefinition(
           end,
           priceMin,
           priceMax,
-          new Map(
-            visualState.current.pointColors.map(({ time, color }) => [
-              time,
-              color,
-            ]),
-          ),
+          visualState.pointColorsByTime,
         );
       }
       drawPrimitiveAnnotations(
@@ -529,7 +564,7 @@ function createCustomDefinition(
         pane,
         engine,
         visualState.current.annotations,
-        values.map((point) => point.time),
+        timeToIndex,
         start,
         end,
         priceMin,
@@ -654,14 +689,13 @@ function drawPrimitiveAnnotations(
   pane: MainPane,
   engine: ChartEngine,
   annotations: readonly PrimitiveVisualAnnotation[],
-  times: readonly number[],
+  timeToIndex: ReadonlyMap<number, number>,
   start: number,
   end: number,
   priceMin: number,
   priceMax: number,
 ): void {
   if (annotations.length === 0 || end <= start) return;
-  const timeToIndex = new Map(times.map((time, index) => [time, index]));
 
   for (const annotation of annotations) {
     const index = timeToIndex.get(annotation.time);
