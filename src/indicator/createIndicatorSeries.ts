@@ -3,6 +3,7 @@ import { parseIndicatorVisual } from "./visual.js";
 import type { ChartEngine } from "../core/ChartEngine";
 import type { PriceRange } from "../core/_visiblePriceRange";
 import type {
+  LegendItem,
   MainPane,
   SeriesDefinition,
 } from "../core/types";
@@ -34,7 +35,8 @@ export function createIndicatorSeries(
 ): SeriesDefinition<
   IndicatorPoint,
   IndicatorPoint,
-  Record<string, never>
+  Record<string, never>,
+  LegendItem
 > {
   const visual = parseIndicatorVisual({
     color: options.color,

@@ -1,5 +1,6 @@
 import { expect, test, vi } from "vitest";
 import type { ChartEngine } from "../../core/ChartEngine";
+import type { AnyChartSeries } from "../../core/types";
 import { ChartApi } from "./ChartApi";
 
 test("removeSeries delegates removal to the series lifecycle", () => {
@@ -40,8 +41,9 @@ test("getSeriesList returns a snapshot of the registry", () => {
   } as unknown as ChartEngine;
   const api = new ChartApi(engine);
   const snapshot = api.getSeriesList();
+  const second = { def: { id: "second" } } as unknown as AnyChartSeries;
 
-  engine._series.set("second", { def: { id: "second" } });
+  engine._series.set("second", second);
 
   expect(snapshot).toEqual([first]);
   expect(api.getSeriesList()).toHaveLength(2);

@@ -138,7 +138,7 @@ test("applies per-point colors to bars and line segments", () => {
   );
   expect(barFillColors).toEqual(["#ef5350", "yellow"]);
   expect(barSeries.tooltipRow(barValues, 1)?.color).toBe("yellow");
-  expect(barSeries.legend(barValues, barValues, 1)[0]?.color).toBe("yellow");
+  expect(barSeries.legend(barValues, barValues, 1, {})[0]?.color).toBe("yellow");
 
   const lineSeries = createIndicatorSeries({
     id: "line",

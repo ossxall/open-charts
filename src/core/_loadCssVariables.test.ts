@@ -14,7 +14,7 @@ test("applies CSS variables to this chart root only", () => {
       fontSizeSmall: "12px",
       fontFamily: "Inter",
     } as ChartOptions,
-  } as ChartEngine;
+  } as unknown as ChartEngine;
 
   _loadCssVariables(engine);
 
