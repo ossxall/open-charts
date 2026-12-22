@@ -111,15 +111,6 @@ const ohlcvData = createOHLCV(1000).map((bar, index) => ({
   time: startTime + index * 3600,
 }));
 const chartTimes = ohlcvData.map((bar) => bar.time);
-const emaOutput = EMA(
-  ohlcvData.map((bar) => bar.close),
-  55,
-).map((value) => (Number.isFinite(value) ? value : null));
-
-const ema20Output = EMA(
-  ohlcvData.map((bar) => bar.close),
-  200,
-).map((value) => (Number.isFinite(value) ? value : null));
 
 const macdOutput = MACD(ohlcvData.map((bar) => bar.close));
 
