@@ -16,6 +16,10 @@
       "types": "./dist/generator/index.d.ts",
       "import": "./dist/generator/index.js"
     },
+    "./legacy": {
+      "types": "./dist/legacy/index.d.ts",
+      "import": "./dist/legacy/index.js"
+    },
     "./style.css": "./src/styles/chart.css"
   },
   "sideEffects": [

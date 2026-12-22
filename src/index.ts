@@ -13,27 +13,4 @@
 // You should have received a copy of the GNU General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
-export { createChart } from "./core/createChart";
-export {
-  createIndicatorSeries,
-  type IndicatorPoint,
-  type IndicatorSeriesOptions,
-} from "./indicator/createIndicatorSeries";
-export type {
-  AnyChartSeries,
-  AnySeriesDefinition,
-  ChartEngine,
-  ChartMarker,
-  ChartMarkerPosition,
-  ChartMarkerShape,
-  ChartMarkerVariant,
-  ChartPanes,
-  LegendItem,
-  MainPane,
-  PriceTag,
-  SeriesDefinition,
-  TimeViewport,
-  TimePoint,
-} from "./core/types";
-export type { ChartOptions } from "./core/config";
 export * from "./generator";
