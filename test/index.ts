@@ -303,6 +303,8 @@ chart2.histogram(
 //stateless, deterministic, NON-INCREMENTAL.
 const JSONInstructions = engine.update()
 
+console.log(JSONInstructions);
+
 /**
  * All primitives have these arguments. 
  * 
