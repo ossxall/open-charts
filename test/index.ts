@@ -1,5 +1,24 @@
 import { z } from "zod";
 import { createOHLCV } from "./utils";
+import { ChartGenerator } from "./ChartGenerator";
+export { ChartBuilder, ChartGenerator } from "./ChartGenerator";
+export type {
+  CandleOptions,
+  CandleSeriesSnapshot,
+  ChartDocument,
+  ChartGeneratorOptions,
+  ChartSnapshot,
+  CustomDrawContext,
+  CustomDrawPoint,
+  CustomLineCommand,
+  CustomSeriesSnapshot,
+  PrimitiveKind,
+  PrimitiveOptions,
+  ScalarValue,
+  SeriesSnapshot,
+  ValuePoint,
+  ValueSeriesSnapshot,
+} from "./ChartGenerator";
 
 export const IndicatorInputSchema = z
   .object({ C: z.array(z.number().finite()).readonly() })
@@ -76,7 +95,7 @@ export function calculate(
   };
 
   for (let i = 1; i < n; i++) {
-    const delta = C[i] - C[i - 1];
+    const delta = C[i]! - C[i - 1]!;
 
     if (!Number.isFinite(delta)) {
       result[i] = null;
@@ -169,21 +188,21 @@ export function EMA(values: readonly number[], period = 30): number[] {
 
   // Omite los NaN iniciales (útil al encadenar indicadores)
   let start = 0;
-  while (start < values.length && Number.isNaN(values[start])) start++;
+  while (start < values.length && Number.isNaN(values[start]!)) start++;
 
   const seedIndex = start + period - 1;
   if (seedIndex >= values.length) return out; // datos insuficientes
 
   // Semilla: SMA de los primeros `period` valores
   let sum = 0;
-  for (let i = start; i <= seedIndex; i++) sum += values[i];
+  for (let i = start; i <= seedIndex; i++) sum += values[i]!;
 
   let ema = sum / period;
   out[seedIndex] = ema;
 
   const k = 2 / (period + 1);
   for (let i = seedIndex + 1; i < values.length; i++) {
-    ema = (values[i] - ema) * k + ema;
+    ema = (values[i]! - ema) * k + ema;
     out[i] = ema;
   }
 
@@ -212,7 +231,7 @@ export function MACD(
     [fastPeriod, slowPeriod] = [slowPeriod, fastPeriod];
 
   let start = 0;
-  while (start < values.length && Number.isNaN(values[start])) start++;
+  while (start < values.length && Number.isNaN(values[start]!)) start++;
 
   const slow = EMA(values, slowPeriod);
 
@@ -222,120 +241,118 @@ export function MACD(
   const fast = EMA(values.slice(offset), fastPeriod);
 
   const line = values.map((_, i) =>
-    i < offset ? NaN : fast[i - offset] - slow[i],
+    i < offset ? NaN : fast[i - offset]! - slow[i]!,
   );
   const signal = signalPeriod === 1 ? [...line] : EMA(line, signalPeriod);
 
   // TA-Lib devuelve las tres series a partir de la primera señal válida
-  const macd = line.map((v, i) => (Number.isNaN(signal[i]) ? NaN : v));
-  const histogram = macd.map((v, i) => v - signal[i]);
+  const macd = line.map((v, i) => (Number.isNaN(signal[i]!) ? NaN : v));
+  const histogram = macd.map((v, i) => v - signal[i]!);
 
   return { macd, signal, histogram };
 }
 
 //--------------------------------------------- VISUAL CONTRACT -----
 
-const ohlcvData = createOHLCV(1000);
-
+const startTime = 1_704_067_200;
+const ohlcvData = createOHLCV(1000).map((bar, index) => ({
+  ...bar,
+  time: startTime + index * 3600,
+}));
+const chartTimes = ohlcvData.map((bar) => bar.time);
 const emaOutput = EMA(
   ohlcvData.map((bar) => bar.close),
   55,
-);
+).map((value) => (Number.isFinite(value) ? value : null));
 const macdOutput = MACD(ohlcvData.map((bar) => bar.close));
 
-//Draw using only primitives.
-//stateless, deterministic, NON-INCREMENTAL.
-const engine = ChartGenerator();
+// Each update creates a complete serializable snapshot; primitives never
+// mutate the input arrays, and the frontend owns projection and interaction.
+const engine = new ChartGenerator();
 
-//Each chart has only one a main pane.
-//The first series is the one that defines scales.
-//
-const chart1 = engine.createChart();
-chart1.candles(ohlcvData);
+const chart1 = engine.createChart({
+  id: "price",
+  title: "Price · OHLC + EMA",
+});
+chart1.candles(ohlcvData, {
+  id: "ohlc",
+  label: "OHLC",
+  bullColor: "#26a69a",
+  bearColor: "#ef5350",
+});
 chart1.custom(
   emaOutput,
   {
     id: "ema55",
-    overlay: true, //background/foreground
+    label: "EMA 55",
     color: "orange",
+    lineWidth: 2,
   },
-  (ctx: any) => {
-    //EMA visual TODO.
-    ctx.line(100, 100, 200, 200);
-  },
-);
-
-const chart2 = engine.createChart();
-
-chart2.line(
-  macdOutput.macd,
-  {
-    color: "white",
-  },
-  (ctx: any) => {
-    //Custom 
+  (ctx) => {
+    ctx.line(
+      ctx.data.map((value, index) =>
+        value === null ? null : { time: ctx.times[index]!, value },
+      ),
+    );
   },
 );
 
-chart2.line(
-  macdOutput.signal,
-  {
-    color: "yellow",
-  },
-  (ctx: any) => {
-    //Custom 
-  },
-);
+const chart2 = engine.createChart({
+  id: "macd",
+  title: "MACD",
+  timeline: chartTimes,
+});
+chart2.line(macdOutput.macd, {
+  id: "macd-line",
+  label: "MACD",
+  color: "white",
+});
+chart2.line(macdOutput.signal, {
+  id: "signal-line",
+  label: "Signal",
+  color: "yellow",
+});
+chart2.histogram(macdOutput.histogram, {
+  id: "histogram",
+  label: "Histogram",
+  color: "purple",
+  negativeColor: "#ef5350",
+});
 
-chart2.histogram(
-  macdOutput.histogram,
-  {
-    color: "purple",
-  },
-  (ctx: any) => {
-    //Custom 
-  },
-);
+export const JSONInstructions = engine.update();
 
-
-//Redraw with every update()
-//Generate a JSON containing instructions for drawing on the frontend open-charts ChartClient.
-//stateless, deterministic, NON-INCREMENTAL.
-const JSONInstructions = engine.update()
-
-console.log(JSONInstructions);
+// Implemented in this test: candles, line, step, dots, area, histogram, and
+// custom time/value lines. The remaining families are documented for future
+// primitive adapters.
 
 /**
- * All primitives have these arguments. 
- * 
+ * All primitives have these arguments.
+ *
  * .primitive(Tdata, Toptions, TcustomDraw)
  *
- * 
- * 
-1. **Línea:** EMA, SMA, RSI
-2. **Línea escalonada:** Supertrend, pivotes por periodo
-3. **Línea con cortes:** VWAP que se reinicia cada sesión
-4. **Área:** volumen suavizado, curva de capital
-5. **Columnas:** volumen
-6. **Histograma desde una base:** MACD, Awesome Oscillator
-7. **Puntos o cruces:** Parabolic SAR
-8. **Banda (relleno entre series):** Bandas de Bollinger, nube Ichimoku
-9. **Velas OHLC:** Heikin Ashi
-10. **Barras OHLC:** precio de otro símbolo
-11. **Forma o flecha:** señales de compra y venta
-12. **Texto o etiqueta:** "Doji", "HH", "LL"
-13. **Color de vela:** tendencia alcista o bajista
-14. **Color de fondo:** sesiones de Londres y Nueva York
-15. **Línea horizontal:** niveles 30 y 70 del RSI
-16. **Línea vertical:** apertura de sesión
-17. **Segmento:** divergencias
-18. **Rayo o línea extendida:** líneas de tendencia
-19. **Rectángulo:** order blocks, Fair Value Gaps
-20. **Polilínea:** ZigZag
-21. **Polígono relleno:** patrones armónicos
-22. **Curva o arco:** ciclos, arcos de Fibonacci
-23. **Barras horizontales por precio:** Volume Profile
-24. **Tabla:** panel de señales multi-temporalidad
-25. **Etiqueta en el eje de precio:** último valor del indicador
- * 
+ * 1. **Línea:** EMA, SMA, RSI
+ * 2. **Línea escalonada:** Supertrend, pivotes por periodo
+ * 3. **Línea con cortes:** VWAP que se reinicia cada sesión
+ * 4. **Área:** volumen suavizado, curva de capital
+ * 5. **Columnas:** volumen
+ * 6. **Histograma desde una base:** MACD, Awesome Oscillator
+ * 7. **Puntos o cruces:** Parabolic SAR
+ * 8. **Banda (relleno entre series):** Bandas de Bollinger, nube Ichimoku
+ * 9. **Velas OHLC:** Heikin Ashi
+ * 10. **Barras OHLC:** precio de otro símbolo
+ * 11. **Forma o flecha:** señales de compra y venta
+ * 12. **Texto o etiqueta:** "Doji", "HH", "LL"
+ * 13. **Color de vela:** tendencia alcista o bajista
+ * 14. **Color de fondo:** sesiones de Londres y Nueva York
+ * 15. **Línea horizontal:** niveles 30 y 70 del RSI
+ * 16. **Línea vertical:** apertura de sesión
+ * 17. **Segmento:** divergencias
+ * 18. **Rayo o línea extendida:** líneas de tendencia
+ * 19. **Rectángulo:** order blocks, Fair Value Gaps
+ * 20. **Polilínea:** ZigZag
+ * 21. **Polígono relleno:** patrones armónicos
+ * 22. **Curva o arco:** ciclos, arcos de Fibonacci
+ * 23. **Barras horizontales por precio:** Volume Profile
+ * 24. **Tabla:** panel de señales multi-temporalidad
+ * 25. **Etiqueta en el eje de precio:** último valor del indicador
  */
