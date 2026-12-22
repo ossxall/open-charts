@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { parseIndicatorVisual } from "./index.js";
+import { parseIndicatorVisual } from "./visual.js";
 
 test("parses histogram and area visual options", () => {
   expect(parseIndicatorVisual({

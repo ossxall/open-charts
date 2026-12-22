@@ -12,27 +12,20 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
-    "./style.css": "./styles/chart.css",
-    "./visual": {
-      "types": "./visual/index.d.ts",
-      "import": "./visual/index.js"
-    }
+    "./style.css": "./src/styles/chart.css"
   },
   "sideEffects": [
-    "./styles/chart.css"
+    "./src/styles/chart.css"
   ],
   "files": [
     "dist",
-    "styles",
-    "visual"
+    "src/styles"
   ],
   "engines": {
     "node": ">=22"
   },
   "scripts": {
     "build": "tsup",
-    "dev": "vite",
-    "playground": "vite",
     "preview:generated": "npm run build && vite --config vite.indicator.config.ts --host 127.0.0.1",
     "build:lib": "tsup",
     "prepublishOnly": "npm run build:lib",

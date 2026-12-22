@@ -1,5 +1,5 @@
-import type { IndicatorVisual } from "../../visual/index.js";
-import { parseIndicatorVisual } from "../../visual/index.js";
+import type { IndicatorVisual } from "./visual.js";
+import { parseIndicatorVisual } from "./visual.js";
 import type { ChartEngine } from "../core/ChartEngine";
 import type { PriceRange } from "../core/_visiblePriceRange";
 import type {
