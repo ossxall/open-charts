@@ -8,13 +8,10 @@ const VISUAL_KEYS = new Set([
   "priceTagColor",
   "baseValue",
   "negativeColor",
-  "fillBetween",
   "fillOpacity",
-  "paneId",
 ]);
 const CSS_COLOR_PATTERN =
   /^(#[0-9a-f]{3,4}|#[0-9a-f]{6}|#[0-9a-f]{8}|[a-z]{1,24})$/i;
-const PANE_ID_PATTERN = /^[a-z][a-z0-9_-]{0,31}$/i;
 
 /**
  * TypeScript declaration text for sandboxed indicator source editors.
@@ -28,16 +25,12 @@ interface BacktestIndicatorVisual {
   lineWidth?: number;
   layer?: "background" | "foreground";
   priceTagColor?: string;
-  /** Baseline for bars and unpaired area fills; defaults to zero. */
+  /** Baseline for bars and area fills; defaults to zero. */
   baseValue?: number;
   /** Optional color for bars whose value is below baseValue. */
   negativeColor?: string;
-  /** For area fills, shade between this indicator and the named indicator. */
-  fillBetween?: string;
   /** Area fill opacity in the range [0, 1]; defaults to 0.2. */
   fillOpacity?: number;
-  /** Omit or use "price" for the OHLC chart; other IDs create/group a pane. */
-  paneId?: string;
 }
 `;
 
@@ -105,15 +98,6 @@ export function parseIndicatorVisual(value) {
   }
 
   if (
-    value.fillBetween !== undefined &&
-    (value.kind !== "area" ||
-      typeof value.fillBetween !== "string" ||
-      !value.fillBetween.trim())
-  ) {
-    throw new Error("visual fillBetween requires an area and an indicator name");
-  }
-
-  if (
     value.fillOpacity !== undefined &&
     (value.kind !== "area" ||
       typeof value.fillOpacity !== "number" ||
@@ -132,16 +116,6 @@ export function parseIndicatorVisual(value) {
     throw new Error("visual baseValue is only supported for bars and areas");
   }
 
-  if (
-    value.paneId !== undefined &&
-    (typeof value.paneId !== "string" ||
-      !PANE_ID_PATTERN.test(value.paneId))
-  ) {
-    throw new Error(
-      "visual paneId must start with a letter and contain only letters, numbers, underscores or hyphens (max 32 characters)",
-    );
-  }
-
   return {
     ...(value.kind === undefined ? {} : { kind: value.kind }),
     ...(value.color === undefined ? {} : { color: value.color }),
@@ -154,12 +128,8 @@ export function parseIndicatorVisual(value) {
     ...(value.negativeColor === undefined
       ? {}
       : { negativeColor: value.negativeColor }),
-    ...(value.fillBetween === undefined
-      ? {}
-      : { fillBetween: value.fillBetween }),
     ...(value.fillOpacity === undefined
       ? {}
       : { fillOpacity: value.fillOpacity }),
-    ...(value.paneId === undefined ? {} : { paneId: value.paneId }),
   };
 }

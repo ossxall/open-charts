@@ -42,11 +42,6 @@ export function createIndicatorSeries(
     color: options.color,
     ...options.visual,
   });
-  if (visual.fillBetween !== undefined) {
-    throw new Error(
-      "createIndicatorSeries does not support fillBetween; use a paired-series adapter",
-    );
-  }
 
   const kind = visual.kind ?? "line";
   const lineWidth = visual.lineWidth ?? 2;

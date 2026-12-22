@@ -44,15 +44,15 @@ test("includes the configured baseline in bar and area ranges", () => {
   });
 });
 
-test("rejects paired fills that cannot be rendered by a single scalar series", () => {
+test("rejects unsupported visual options at the series adapter boundary", () => {
   expect(() =>
     createIndicatorSeries({
       id: "area",
       label: "Area",
       color: "#22c55e",
-      visual: { kind: "area", fillBetween: "lower" },
+      visual: { kind: "area", fillBetween: "lower" } as never,
     }),
-  ).toThrow(/fillBetween/);
+  ).toThrow("visual option 'fillBetween' is not supported");
 });
 
 test("breaks line segments at null and non-finite output values", () => {
