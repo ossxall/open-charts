@@ -233,7 +233,8 @@ export function MACD(
   return { macd, signal, histogram };
 }
 
-//---------------------------------------------
+//--------------------------------------------- VISUAL CONTRACT -----
+
 const ohlcvData = createOHLCV(1000);
 
 const emaOutput = EMA(
@@ -242,6 +243,8 @@ const emaOutput = EMA(
 );
 const macdOutput = MACD(ohlcvData.map((bar) => bar.close));
 
+//Draw using only primitives.
+//stateless, deterministic, NON-INCREMENTAL.
 const engine = ChartGenerator();
 
 //Each chart has only one a main pane.
@@ -295,5 +298,42 @@ chart2.histogram(
 );
 
 
+//Redraw with every update()
+//Generate a JSON containing instructions for drawing on the frontend open-charts ChartClient.
+//stateless, deterministic, NON-INCREMENTAL.
+const JSONInstructions = engine.update()
 
-engine.update()
+/**
+ * All primitives have these arguments. 
+ * 
+ * .primitive(Tdata, Toptions, TcustomDraw)
+ *
+ * 
+ * 
+1. **Línea:** EMA, SMA, RSI
+2. **Línea escalonada:** Supertrend, pivotes por periodo
+3. **Línea con cortes:** VWAP que se reinicia cada sesión
+4. **Área:** volumen suavizado, curva de capital
+5. **Columnas:** volumen
+6. **Histograma desde una base:** MACD, Awesome Oscillator
+7. **Puntos o cruces:** Parabolic SAR
+8. **Banda (relleno entre series):** Bandas de Bollinger, nube Ichimoku
+9. **Velas OHLC:** Heikin Ashi
+10. **Barras OHLC:** precio de otro símbolo
+11. **Forma o flecha:** señales de compra y venta
+12. **Texto o etiqueta:** "Doji", "HH", "LL"
+13. **Color de vela:** tendencia alcista o bajista
+14. **Color de fondo:** sesiones de Londres y Nueva York
+15. **Línea horizontal:** niveles 30 y 70 del RSI
+16. **Línea vertical:** apertura de sesión
+17. **Segmento:** divergencias
+18. **Rayo o línea extendida:** líneas de tendencia
+19. **Rectángulo:** order blocks, Fair Value Gaps
+20. **Polilínea:** ZigZag
+21. **Polígono relleno:** patrones armónicos
+22. **Curva o arco:** ciclos, arcos de Fibonacci
+23. **Barras horizontales por precio:** Volume Profile
+24. **Tabla:** panel de señales multi-temporalidad
+25. **Etiqueta en el eje de precio:** último valor del indicador
+ * 
+ */
