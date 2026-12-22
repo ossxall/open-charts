@@ -1,7 +1,14 @@
-import type { OHLCV } from "../../../test/utils";
-
 export type ScalarValue = number | null;
 export type PrimitiveKind = "line" | "step" | "dots" | "area" | "histogram";
+
+export interface OHLCV {
+  time: number;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+}
 
 export interface PrimitiveOptions {
   id?: string;

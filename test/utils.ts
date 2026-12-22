@@ -1,11 +1,6 @@
-export interface OHLCV {
-  time: number;
-  open: number;
-  high: number;
-  low: number;
-  close: number;
-  volume: number;
-}
+import type { OHLCV } from "open-charts";
+
+export type { OHLCV } from "open-charts";
 
 export function createOHLCV(count: number): OHLCV[] {
   if (!Number.isInteger(count) || count < 0) {

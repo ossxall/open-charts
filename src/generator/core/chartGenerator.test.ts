@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { ChartGenerator } from "./ChartGenerator";
+import { ChartGenerator } from "../index";
 
 test("creates a deterministic snapshot without mutating scalar input", () => {
   const source = [10, Number.NaN, 30];

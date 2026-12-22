@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { createOHLCV } from "./utils";
-import { ChartGenerator } from "./ChartGenerator";
-export { ChartBuilder, ChartGenerator } from "./ChartGenerator";
+import { ChartGenerator } from "open-charts";
+export { ChartBuilder, ChartGenerator } from "open-charts";
 export type {
   CandleOptions,
   CandleSeriesSnapshot,
@@ -27,7 +27,7 @@ export type {
   SeriesSnapshot,
   ValuePoint,
   ValueSeriesSnapshot,
-} from "./ChartGenerator";
+} from "open-charts";
 
 export const IndicatorInputSchema = z
   .object({ C: z.array(z.number().finite()).readonly() })

@@ -14,7 +14,7 @@ import type {
   PrimitiveVisualSnapshot,
   SeriesSnapshot,
   ValuePoint,
-} from "../../ChartGenerator";
+} from "../core/ChartGenerator";
 
 type CandlePoint = {
   time: number;

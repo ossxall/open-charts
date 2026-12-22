@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from "vue";
-import type { ChartDocument } from "../../ChartGenerator";
-import { ChartClient } from "./ChartClient";
+import { ChartClient, type ChartDocument } from "open-charts";
 
 const chartContainer = ref<HTMLElement | null>(null);
 const errorMessage = ref("");
