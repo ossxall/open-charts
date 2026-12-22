@@ -34,7 +34,7 @@ body {
   display: grid;
   min-height: 100vh;
   place-items: center;
-  padding: 40px;
+  padding: 24px;
 }
 
 @media (max-width: 760px) {

@@ -13,8 +13,8 @@ import PreviewPane from './PreviewPane.vue'
 <style scoped>
 .workspace {
   display: grid;
-  width: min(1440px, 100%);
-  height: min(780px, calc(100vh - 80px));
+  width: 100%;
+  height: calc(100dvh - 48px);
   min-height: 480px;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   overflow: hidden;

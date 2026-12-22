@@ -28,7 +28,12 @@ export type {
   ValuePoint,
   ValueSeriesSnapshot,
 } from "open-charts";
+
+const ohlcvData = createOHLCV(1000);
+
 //---------------------------------------------
+// CONTRACT START
+// --------------------------------------------
 
 export function EMA(values: readonly number[], period = 30): number[] {
   if (!Number.isInteger(period) || period < 2 || period > 100000) {
@@ -59,8 +64,6 @@ export function EMA(values: readonly number[], period = 30): number[] {
 
   return out;
 }
-
-//-----------------------------------------------------------------
 
 export interface MACDResult {
   macd: number[];
@@ -103,16 +106,10 @@ export function MACD(
   return { macd, signal, histogram };
 }
 
-//--------------------------------------------- VISUAL CONTRACT -----
-
-const ohlcvData = createOHLCV(1000);
-
 const chartTimes = ohlcvData.map((bar) => bar.time);
 
 const macdOutput = MACD(ohlcvData.map((bar) => bar.close));
 
-// Each update creates a complete serializable snapshot; primitives never
-// mutate the input arrays, and the frontend owns projection and interaction.
 const engine = new ChartGenerator();
 
 const chart2 = engine.createChart({
@@ -164,6 +161,10 @@ chart2.histogram(macdOutput.histogram, {
     }
   }
 });
+
+//---------------------------------------------
+// CONTRACT END
+// --------------------------------------------
 
 export const JSONInstructions = engine.update();
 
