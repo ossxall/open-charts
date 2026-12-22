@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ChartClient, type ChartDocument } from 'open-charts/generator'
+import { ChartClient } from 'open-charts/client'
+import type { ChartDocument } from 'open-charts/generator'
 
 const props = defineProps<{
   document: ChartDocument | null

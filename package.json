@@ -16,6 +16,10 @@
       "types": "./dist/generator/index.d.ts",
       "import": "./dist/generator/index.js"
     },
+    "./client": {
+      "types": "./dist/client/index.d.ts",
+      "import": "./dist/client/index.js"
+    },
     "./legacy": {
       "types": "./dist/legacy/index.d.ts",
       "import": "./dist/legacy/index.js"

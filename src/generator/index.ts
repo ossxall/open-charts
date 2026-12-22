@@ -1,5 +1,4 @@
 export { ChartBuilder, ChartGenerator } from "./core/ChartGenerator";
-export { ChartClient } from "./client/ChartClient";
 export type {
   CandleOptions,
   CandleSeriesSnapshot,

@@ -20,7 +20,8 @@ import "open-charts/style.css";
 ## Build and render a chart
 
 ```ts
-import { ChartClient, ChartGenerator, type OHLCV } from "open-charts";
+import { ChartGenerator, type OHLCV } from "open-charts/generator";
+import { ChartClient } from "open-charts/client";
 import "open-charts/style.css";
 
 const candles: OHLCV[] = [
@@ -110,7 +111,7 @@ The package root is generator-first. Existing applications that use the lower-le
 import { createChart, createIndicatorSeries } from "open-charts/legacy";
 ```
 
-The `open-charts/generator` subpath remains available as an explicit import for the generator API.
+The `open-charts/generator` subpath contains only the document generator and its types. Import the browser renderer from `open-charts/client`. The package root continues to re-export both APIs for compatibility.
 
 ## Development
 
