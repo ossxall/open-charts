@@ -265,9 +265,6 @@ export function _bindEvents(engine: ChartEngine) {
   area.addEventListener(
     "mousedown",
     (e: any) => {
-      // Ignore panning if another tool or interaction has claimed the pointer.
-      if (engine._pointerClaimed) return;
-
       if (e.button !== 0) return;
       if (!hasChartLayout(engine)) return;
 

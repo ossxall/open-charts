@@ -4,7 +4,7 @@ import { _renderPriceScale } from "../render/_renderPriceScale";
 import { _renderTimeAxis } from "../render/_renderTimeAxis";
 import { _renderOverlay } from "../render/_renderOverlay";
 import type { ChartEngine } from "./ChartEngine";
-import { _renderDrawingModules } from "../render/_renderDrawingModules";
+import { _renderMarkersLayer } from "../render/_renderMarkersLayer";
 
 /**
  * Starts chart rendering and schedules its initial frame.
@@ -13,7 +13,7 @@ import { _renderDrawingModules } from "../render/_renderDrawingModules";
  *
  * Render order:
  * 1. Main chart (candles, series, etc.)
- * 2. Drawing modules
+ * 2. Chart markers
  * 3. Time axis
  * 4. Overlay (crosshair, tags, live pulse, etc.)
  *
@@ -65,9 +65,9 @@ function _renderFrame(engine: ChartEngine): void {
       engine.overlayDirty = true;
     }
 
-    // Redraw the drawings layer if needed.
+    // Redraw chart markers if needed.
     if (engine.drawingsDirty) {
-      _renderDrawingModules(engine);
+      _renderMarkersLayer(engine);
 
       engine.drawingsDirty = false;
     }

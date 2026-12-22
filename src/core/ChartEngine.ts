@@ -175,28 +175,16 @@ export class ChartEngine {
    */
   public _liveMode: boolean;
 
-  /**
-   * Registered drawing tool modules.
-   */
-  public _drawingModules: any;
-
   /** Sparse, timestamp-anchored annotations rendered above chart series. */
   public _markers: ChartMarker[];
 
   /**
-   * Indicates whether pointer input is currently owned by another interaction.
-   */
-  public _pointerClaimed: boolean;
-
-  /**
-   * Indicates whether the drawings layer needs to be redrawn.
+   * Indicates whether the marker annotation layer needs to be redrawn.
    */
   private _drawingsDirty: boolean = false;
 
   /** Indicates that a render frame is currently being processed. */
   public _rendering: boolean;
-
-  public _dmEventHandlers: any;
 
   /**
    * Collection of chart panes and their layout information.
@@ -381,15 +369,9 @@ export class ChartEngine {
 
     this._liveMode = false;
 
-    this._drawingModules = new Map();
-
     this._markers = [];
 
-    this._pointerClaimed = false;
-
     this.drawingsDirty = true;
-
-    this._dmEventHandlers = {};
 
     this.panes = {} as ChartPanes;
 

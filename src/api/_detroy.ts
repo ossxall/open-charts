@@ -9,9 +9,6 @@ export function _destroy(engine: ChartEngine) {
   engine._resizeObserver?.disconnect();
   engine._resizeObserver = null;
 
-  engine._drawingModules.forEach((handle: any) => handle.destroy());
-  engine._drawingModules.clear();
-
   engine.rootEl?.remove();
 
   for (const series of engine._series.values()) {

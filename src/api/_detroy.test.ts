@@ -11,7 +11,6 @@ test("destroy removes only its owned root element", () => {
     _rafId: 0,
     _abortController: new AbortController(),
     _resizeObserver: null,
-    _drawingModules: new Map(),
     area: host,
     rootEl: { remove },
     _series: new Map(),
