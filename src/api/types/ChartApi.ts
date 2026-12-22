@@ -10,7 +10,7 @@ import type {
 } from "../../core/types";
 import { _assertSeriesTimeAlignment } from "../../core/_assertSeriesTimeAlignment";
 import { _applyOptions } from "../_applyOptions";
-import { _destroy } from "../_detroy";
+import { _destroy } from "../_destroy";
 import { addSeries } from "../addSeries";
 
 /**

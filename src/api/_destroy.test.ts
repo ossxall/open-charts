@@ -1,6 +1,6 @@
 import { expect, test, vi } from "vitest";
 import type { ChartEngine } from "../core/types";
-import { _destroy } from "./_detroy";
+import { _destroy } from "./_destroy";
 
 test("destroy removes only its owned root element", () => {
   const remove = vi.fn();
