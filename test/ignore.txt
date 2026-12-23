@@ -1,0 +1,98 @@
+// Implemented in this test: candles, line, step, dots, area, histogram,
+// per-point visual callbacks, annotations, and custom time/value lines. The
+// remaining families are documented for future primitive adapters.
+
+/**
+ * Built-in primitives accept (data, options, visualCallback).
+ * Custom primitives accept (data, options, drawCallback), with the same visual
+ * methods available on their drawing context.
+ *
+ * 1. **Línea:** EMA, SMA, RSI
+ * 2. **Línea escalonada:** Supertrend, pivotes por periodo
+ * 3. **Línea con cortes:** VWAP que se reinicia cada sesión
+ * 4. **Área:** volumen suavizado, curva de capital
+ * 5. **Columnas:** volumen
+ * 6. **Histograma desde una base:** MACD, Awesome Oscillator
+ * 7. **Puntos o cruces:** Parabolic SAR
+ * 8. **Banda (relleno entre series):** Bandas de Bollinger, nube Ichimoku
+ * 9. **Velas OHLC:** Heikin Ashi
+ * 10. **Barras OHLC:** precio de otro símbolo
+ * 11. **Forma o flecha:** señales de compra y venta
+ * 12. **Texto o etiqueta:** "Doji", "HH", "LL"
+ * 13. **Color de vela:** tendencia alcista o bajista
+ * 14. **Color de fondo:** sesiones de Londres y Nueva York
+ * 15. **Línea horizontal:** niveles 30 y 70 del RSI
+ * 16. **Línea vertical:** apertura de sesión
+ * 17. **Segmento:** divergencias
+ * 18. **Rayo o línea extendida:** líneas de tendencia
+ * 19. **Rectángulo:** order blocks, Fair Value Gaps
+ * 20. **Polilínea:** ZigZag
+ * 21. **Polígono relleno:** patrones armónicos
+ * 22. **Curva o arco:** ciclos, arcos de Fibonacci
+ * 23. **Barras horizontales por precio:** Volume Profile
+ * 24. **Tabla:** panel de señales multi-temporalidad
+ * 25. **Etiqueta en el eje de precio:** último valor del indicador
+ * 
+ * 
+ * 1. Representaciones de precio y mercado
+26. Velas japonesas tradicionales: OHLC con cuerpo, mechas y colores alcistas/bajistas.
+27. Velas huecas (Hollow Candles): cuerpo hueco o relleno según apertura y cierre.
+28. Barras de rango (Range Bars): representación basada en movimiento del precio.
+29. Renko: bloques basados en desplazamiento del precio.
+30. Kagi: líneas que cambian de dirección según umbral.
+31. Point & Figure: X y O para movimientos de precio.
+32. Line Break: bloques consecutivos según rupturas de máximos y mínimos.
+33. Baseline: área o línea comparada contra un nivel de referencia.
+2. Geometría y objetos gráficos
+34. Multilínea: varias líneas independientes en una misma serie.
+35. Canal paralelo: dos o más líneas paralelas con relleno opcional.
+36. Canal de regresión: línea central y bandas estadísticas.
+37. Canal de desviación estándar: bandas basadas en volatilidad.
+38. Cuña: dos líneas convergentes o divergentes.
+39. Triángulo: patrones de consolidación y ruptura.
+40. Elipse: zonas circulares o elípticas de análisis.
+41. Arco de tendencia: arcos definidos por puntos de anclaje.
+42. Fibonacci: retrocesos, extensiones y niveles proyectados.
+43. Abanico: líneas radiales desde un punto de origen.
+44. Gann: abanicos, cajas y ángulos.
+45. Región sombreada: zonas delimitadas por condiciones o rangos.
+3. Volumen y microestructura
+46. Delta de volumen: volumen comprador menos vendedor.
+47. CVD (Cumulative Volume Delta): delta acumulado.
+48. Footprint: volumen bid/ask distribuido por nivel de precio.
+49. Heatmap: intensidad de liquidez por precio y tiempo.
+50. DOM (Depth of Market): profundidad del libro de órdenes.
+51. Time & Sales: operaciones individuales ejecutadas.
+52. Línea de liquidez: niveles con concentración de órdenes.
+53. Burbuja de volumen: círculos cuyo tamaño representa volumen o intensidad.
+54. Perfil de volumen por sesión: distribución del volumen de una sesión.
+4. Representaciones estadísticas
+55. Box Plot: distribución de precios o retornos.
+56. Violin Plot: distribución de densidad.
+57. Dispersión (Scatter): puntos de correlación.
+58. Regresión lineal: línea de ajuste estadístico.
+59. Bandas de confianza: intervalo superior e inferior de una estimación.
+60. Mapa de calor estadístico: intensidad de una variable.
+61. Distribución de retornos: histograma de rendimientos.
+62. Matriz de correlación: relación entre activos.
+5. Elementos de interacción y anotación
+63. Ancla: puntos de control para objetos gráficos.
+64. Handle: controles para mover y redimensionar dibujos.
+65. Medición: distancia en precio, porcentaje, tiempo y barras.
+66. Regla de rango: medición entre dos puntos.
+67. Cursor y crosshair: líneas sincronizadas con precio y tiempo.
+68. Tooltip dinámico: información contextual al pasar sobre un elemento.
+69. Zona seleccionable: regiones interactivas del gráfico.
+70. Marcador de evento: noticias, earnings, dividendos y eventos económicos.
+71. Proyección: dibujos que se extienden hacia el futuro.
+72. Anotación vinculada: texto asociado a una coordenada del gráfico.
+6. Elementos de visualización especializados
+73. Gráfico circular (Pie): distribución porcentual.
+74. Gráfico de dona (Donut): composición de una variable.
+75. Gráfico de dispersión temporal: eventos y valores en el tiempo.
+76. Gráfico escalonado acumulativo: acumulación de posiciones o exposición.
+77. Waterfall: contribución de ganancias y pérdidas.
+78. Sankey: flujo de capital entre categorías.
+79. Gauge: indicador de fuerza o intensidad.
+80. Sparkline: minigráfico integrado en tablas o paneles.
+ */
