@@ -40,6 +40,16 @@ import type {
   ProfileSeriesSnapshot,
 } from "../primitives/profile/types";
 import {
+  DEFAULT_REFERENCE_LINE_COLOR,
+  REFERENCE_LINE_STYLES,
+} from "../primitives/referenceLine";
+import type {
+  PriceLineOptions,
+  PriceLineSeriesSnapshot,
+  TimeLineOptions,
+  TimeLineSeriesSnapshot,
+} from "../primitives/referenceLine/types";
+import {
   assertSameTimeline,
   validateTimeline,
 } from "../primitives/shared/timeline";
@@ -98,6 +108,15 @@ export type {
   ProfileTimePoint,
 } from "../primitives/profile/types";
 export type {
+  PriceLineOptions,
+  PriceLineSeriesSnapshot,
+  ReferenceLineOptions,
+  ReferenceLinePoint,
+  ReferenceLineStyle,
+  TimeLineOptions,
+  TimeLineSeriesSnapshot,
+} from "../primitives/referenceLine/types";
+export type {
   BarOptions,
   BarSeriesSnapshot,
   CandleOptions,
@@ -144,6 +163,8 @@ export type SeriesSnapshot =
   | BarSeriesSnapshot
   | BandSeriesSnapshot
   | ProfileSeriesSnapshot
+  | PriceLineSeriesSnapshot
+  | TimeLineSeriesSnapshot
   | ValueSeriesSnapshot
   | CustomSeriesSnapshot;
 
@@ -175,6 +196,16 @@ type PendingSeries =
       type: "profile";
       options: ProfileOptions;
       profiles: readonly ProfileInstance[];
+    }
+  | {
+      type: "priceLine";
+      options: PriceLineOptions;
+      price: number;
+    }
+  | {
+      type: "timeLine";
+      options: TimeLineOptions;
+      time: number;
     }
   | {
       type: PrimitiveKind | "custom";
@@ -324,6 +355,26 @@ export class ChartBuilder {
     return this;
   }
 
+  /** Adds a horizontal reference line at a price level. */
+  priceLine(price: number, options: PriceLineOptions = {}): this {
+    this.pending.push({
+      type: "priceLine",
+      options: { ...options },
+      price,
+    });
+    return this;
+  }
+
+  /** Adds a vertical reference line at a chart timestamp. */
+  timeLine(time: number, options: TimeLineOptions = {}): this {
+    this.pending.push({
+      type: "timeLine",
+      options: { ...options },
+      time,
+    });
+    return this;
+  }
+
   custom(
     data: readonly ScalarValue[],
     options: PrimitiveOptions,
@@ -362,6 +413,72 @@ export class ChartBuilder {
 
       const label = options.label ?? id;
       const layer = options.layer ?? "foreground";
+
+      if (pending.type === "priceLine" || pending.type === "timeLine") {
+        const referenceOptions = pending.options;
+        const coordinate =
+          pending.type === "priceLine" ? pending.price : pending.time;
+        if (!Number.isFinite(coordinate)) {
+          throw new TypeError(
+            `${pending.type === "priceLine" ? "Price" : "Time"} line coordinate must be finite`,
+          );
+        }
+        if (
+          referenceOptions.label !== undefined &&
+          (typeof referenceOptions.label !== "string" ||
+            referenceOptions.label.trim().length === 0 ||
+            referenceOptions.label.length > MAX_REFERENCE_LINE_LABEL_LENGTH)
+        ) {
+          throw new TypeError(
+            `Reference line labels must be non-empty strings of at most ${MAX_REFERENCE_LINE_LABEL_LENGTH} characters`,
+          );
+        }
+        const lineWidth = referenceOptions.lineWidth ?? 1;
+        if (!Number.isFinite(lineWidth) || lineWidth < 0.5 || lineWidth > 8) {
+          throw new RangeError(
+            "Reference line lineWidth must be between 0.5 and 8",
+          );
+        }
+        const lineStyle = referenceOptions.lineStyle ?? "solid";
+        if (!REFERENCE_LINE_STYLES.has(lineStyle)) {
+          throw new TypeError(
+            `Unsupported reference line style '${lineStyle}'`,
+          );
+        }
+        const color = referenceOptions.color ?? DEFAULT_REFERENCE_LINE_COLOR;
+        const data = times.map((time) => ({ time }));
+        const shared = {
+          id,
+          label,
+          color,
+          layer,
+          ...(referenceOptions.label === undefined
+            ? {}
+            : { text: referenceOptions.label }),
+          lineWidth,
+          lineStyle,
+          data,
+        };
+        if (pending.type === "priceLine") {
+          if (
+            pending.options.axisLabel !== undefined &&
+            typeof pending.options.axisLabel !== "boolean"
+          ) {
+            throw new TypeError("Price line axisLabel must be a boolean");
+          }
+          return {
+            type: "priceLine",
+            ...shared,
+            price: pending.price,
+            axisLabel: pending.options.axisLabel ?? true,
+          };
+        }
+        return {
+          type: "timeLine",
+          ...shared,
+          time: pending.time,
+        };
+      }
 
       if (isOhlcSeries(pending)) {
         const color = pending.options.bullColor ?? DEFAULT_BULL_COLOR;
@@ -746,6 +863,7 @@ const VISUAL_MARKER_SHAPES = new Set<PrimitiveMarkerShape>([
   "arrowDown",
 ]);
 const MAX_VISUAL_LABEL_LENGTH = 128;
+const MAX_REFERENCE_LINE_LABEL_LENGTH = 128;
 const DEFAULT_BAND_COLOR = "#60a5fa";
 const CUSTOM_LINE_EXTENSIONS = new Set(["left", "right", "both"]);
 const VISUAL_COLOR_PATTERN =
@@ -777,6 +895,9 @@ function defaultColor(type: PendingSeries["type"]): string {
       return DEFAULT_CUSTOM_COLOR;
     case "profile":
       return DEFAULT_PROFILE_COLOR;
+    case "priceLine":
+    case "timeLine":
+      return DEFAULT_REFERENCE_LINE_COLOR;
     case "area":
       return DEFAULT_AREA_COLOR;
     case "dots":

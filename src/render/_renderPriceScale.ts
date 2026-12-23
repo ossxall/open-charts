@@ -55,7 +55,9 @@ export function _renderPriceScale(
     }
 
     for (const tag of def.priceTags(data, values)) {
-      _drawPriceLine(engine, tag.value, tag.color, priceMin, priceMax);
+      if (tag.drawLine !== false) {
+        _drawPriceLine(engine, tag.value, tag.color, priceMin, priceMax);
+      }
 
       _drawPriceTag(engine, ctx, tag.value, tag.color, priceMin, priceMax);
     }

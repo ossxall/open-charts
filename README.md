@@ -163,6 +163,28 @@ chart.custom([null, null], { id: "zones", layer: "background" }, (context) => {
 });
 ```
 
+## Reference lines
+
+Use `priceLine()` for a horizontal price level and `timeLine()` for a vertical timestamp. Both support labels, colors, line widths, and solid, dashed, or dotted styles. Reference lines do not change automatic price scaling; price lines show a price-axis tag by default.
+
+```ts
+chart
+  .priceLine(105, {
+    id: "resistance",
+    label: "Resistance",
+    color: "#ef5350",
+    lineStyle: "dashed",
+  })
+  .timeLine(sessionStart, {
+    id: "session-open",
+    label: "Session open",
+    color: "#f59e0b",
+    lineStyle: "dotted",
+  });
+```
+
+Set `axisLabel: false` on a price line to hide its price-axis tag. A time line is drawn when its timestamp falls within the chart timeline.
+
 ## Legacy engine API
 
 The package root is generator-first. Existing applications that use the lower-level engine can import its previous API from `open-charts/legacy`:

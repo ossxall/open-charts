@@ -17,10 +17,14 @@ import type {
   CustomSeriesSnapshot,
   PrimitiveVisualAnnotation,
   PrimitiveVisualSnapshot,
+  PriceLineSeriesSnapshot,
   ProfileInstanceSnapshot,
   ProfileSeriesSnapshot,
   ProfileTimePoint,
+  ReferenceLinePoint,
+  ReferenceLineStyle,
   SeriesSnapshot,
+  TimeLineSeriesSnapshot,
   ValuePoint,
 } from "../core/ChartGenerator";
 
@@ -53,6 +57,12 @@ interface ProfileState {
   current: ProfileSeriesSnapshot;
 }
 
+type ReferenceLineSnapshot = PriceLineSeriesSnapshot | TimeLineSeriesSnapshot;
+
+interface ReferenceLineState {
+  current: ReferenceLineSnapshot;
+}
+
 const EMPTY_VISUAL: PrimitiveVisualSnapshot = {
   pointColors: [],
   annotations: [],
@@ -65,6 +75,7 @@ interface MountedChart {
   structure: string;
   customCommands: Map<string, { current: readonly CustomDrawCommand[] }>;
   profiles: Map<string, ProfileState>;
+  referenceLines: Map<string, ReferenceLineState>;
   visuals: Map<string, VisualState>;
 }
 
@@ -180,11 +191,18 @@ export class ChartClient {
       { current: readonly CustomDrawCommand[] }
     >();
     const profiles = new Map<string, ProfileState>();
+    const referenceLines = new Map<string, ReferenceLineState>();
     const visuals = new Map<string, VisualState>();
     const instances = snapshot.series.map((series) => ({
       series,
       instance: engine.api.addSeries(
-        createDefinition(series, customCommands, profiles, visuals),
+        createDefinition(
+          series,
+          customCommands,
+          profiles,
+          referenceLines,
+          visuals,
+        ),
       ),
     }));
     for (const entry of instances) {
@@ -199,6 +217,7 @@ export class ChartClient {
       structure,
       customCommands,
       profiles,
+      referenceLines,
       visuals,
     };
   }
@@ -224,7 +243,7 @@ export class ChartClient {
     for (const series of snapshot.series) {
       const visualState = mounted.visuals.get(series.id);
       if (visualState) {
-        setVisualState(visualState, series.visual ?? EMPTY_VISUAL);
+        setVisualState(visualState, seriesVisual(series) ?? EMPTY_VISUAL);
       }
       if (series.type === "custom") {
         const commandState = mounted.customCommands.get(series.id);
@@ -233,6 +252,10 @@ export class ChartClient {
       if (series.type === "profile") {
         const profileState = mounted.profiles.get(series.id);
         if (profileState) profileState.current = series;
+      }
+      if (series.type === "priceLine" || series.type === "timeLine") {
+        const referenceLineState = mounted.referenceLines.get(series.id);
+        if (referenceLineState) referenceLineState.current = series;
       }
       const instance = engine.api.getSeries(series.id);
       if (!instance) {
@@ -259,6 +282,8 @@ function chartStructure(snapshot: ChartDocument["charts"][number]): string {
         ? { fillOpacity: series.fillOpacity }
         : series.type === "profile"
         ? { maxWidth: series.maxWidth, opacity: series.opacity }
+        : series.type === "priceLine" || series.type === "timeLine"
+        ? {}
         : {
             priceTagColor: series.priceTagColor,
             ...(series.type === "custom"
@@ -318,9 +343,10 @@ function createDefinition(
   series: SeriesSnapshot,
   customCommands: Map<string, { current: readonly CustomDrawCommand[] }>,
   profiles: Map<string, ProfileState>,
+  referenceLines: Map<string, ReferenceLineState>,
   visuals: Map<string, VisualState>,
 ) {
-  const visualState = createVisualState(series.visual ?? EMPTY_VISUAL);
+  const visualState = createVisualState(seriesVisual(series) ?? EMPTY_VISUAL);
   visuals.set(series.id, visualState);
 
   switch (series.type) {
@@ -334,6 +360,12 @@ function createDefinition(
       const state = { current: series };
       profiles.set(series.id, state);
       return createProfileDefinition(series, state);
+    }
+    case "priceLine":
+    case "timeLine": {
+      const state = { current: series };
+      referenceLines.set(series.id, state);
+      return createReferenceLineDefinition(series, state);
     }
     case "custom":
       {
@@ -492,6 +524,135 @@ function createProfileDefinition(
       return [];
     },
   };
+}
+
+function createReferenceLineDefinition(
+  snapshot: ReferenceLineSnapshot,
+  state: ReferenceLineState,
+): SeriesDefinition<ReferenceLinePoint, ReferenceLinePoint, EmptyParams> {
+  return {
+    id: snapshot.id,
+    label: snapshot.label,
+    color: snapshot.color,
+    layer: snapshot.layer,
+    priceTagColor: snapshot.color,
+    params: {},
+
+    compute(data) {
+      return [...data];
+    },
+
+    render(
+      ctx,
+      pane,
+      engine,
+      _data,
+      values,
+      _params,
+      priceMin,
+      priceMax,
+    ) {
+      const current = state.current;
+      if (current.type === "priceLine") {
+        const y = engine.utils.yOf(current.price, pane, priceMin, priceMax);
+        if (!Number.isFinite(y) || y < 0 || y > pane.h) return;
+        drawReferenceLine(ctx, current, 0, y, pane.w, y);
+        if (current.text) {
+          drawPrimitiveLabel(
+            ctx,
+            current.text,
+            current.color,
+            5,
+            Math.max(8, Math.min(pane.h - 8, y - 8)),
+          );
+        }
+        return;
+      }
+
+      const logicalIndex = timeToVisibleLogicalIndex(current.time, values);
+      if (logicalIndex === undefined) return;
+      const x = engine.utils.xOf(logicalIndex);
+      if (!Number.isFinite(x) || x < 0 || x > pane.w) return;
+      drawReferenceLine(ctx, current, x, 0, x, pane.h);
+      if (current.text) {
+        const textWidth = ctx.measureText(current.text).width;
+        const labelX =
+          x + textWidth + 10 <= pane.w
+            ? x + 5
+            : Math.max(5, x - textWidth - 5);
+        drawPrimitiveLabel(ctx, current.text, current.color, labelX, 12);
+      }
+    },
+
+    tooltipRow() {
+      return null;
+    },
+
+    priceTags() {
+      const current = state.current;
+      return current.type === "priceLine" && current.axisLabel
+        ? [
+            {
+              value: current.price,
+              color: current.color,
+              label: "",
+              drawLine: false,
+            },
+          ]
+        : [];
+    },
+
+    legend() {
+      return [];
+    },
+  };
+}
+
+function drawReferenceLine(
+  ctx: CanvasRenderingContext2D,
+  line: ReferenceLineSnapshot,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+): void {
+  ctx.save();
+  ctx.strokeStyle = line.color;
+  ctx.lineWidth = line.lineWidth;
+  ctx.setLineDash(referenceLineDash(line.lineStyle, line.lineWidth));
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function referenceLineDash(
+  style: ReferenceLineStyle,
+  lineWidth: number,
+): number[] {
+  switch (style) {
+    case "dashed":
+      return [6, 4];
+    case "dotted":
+      return [lineWidth, lineWidth * 2];
+    case "solid":
+      return [];
+  }
+}
+
+function timeToVisibleLogicalIndex(
+  time: number,
+  values: readonly ReferenceLinePoint[],
+): number | undefined {
+  if (values.length === 0) return undefined;
+  if (values.length === 1) {
+    return time === values[0]!.time ? 0 : undefined;
+  }
+  if (time < values[0]!.time || time > values.at(-1)!.time) {
+    return undefined;
+  }
+  return timeToLogicalIndex(time, values);
 }
 
 function profileBounds(
@@ -690,12 +851,21 @@ function createBandDefinition(
 
 function seriesData(series: SeriesSnapshot): readonly unknown[] {
   const pointColors = new Map(
-    (series.visual?.pointColors ?? []).map(({ time, color }) => [time, color]),
+    (seriesVisual(series)?.pointColors ?? []).map(({ time, color }) => [
+      time,
+      color,
+    ]),
   );
   return series.data.map((point) => {
     const color = pointColors.get(point.time);
     return color === undefined ? { ...point } : { ...point, color };
   });
+}
+
+function seriesVisual(
+  series: SeriesSnapshot,
+): PrimitiveVisualSnapshot | undefined {
+  return "visual" in series ? series.visual : undefined;
 }
 
 function createTimeToIndex(

@@ -15,7 +15,7 @@ import { createOHLCV } from "../compiler/utils.js";
 interface PrimitiveExample {
   name: string;
   title: string;
-  expectedType: string;
+  expectedTypes: readonly string[];
   add(chart: ChartBuilder, bars: readonly OHLCV[]): void;
 }
 
@@ -38,7 +38,7 @@ const examples: readonly PrimitiveExample[] = [
   {
     name: "candles",
     title: "Candles",
-    expectedType: "candles",
+    expectedTypes: ["candles"],
     add: (chart, data) => {
       chart.candles(data, {
         id: "candles",
@@ -51,7 +51,7 @@ const examples: readonly PrimitiveExample[] = [
   {
     name: "bars",
     title: "OHLC Bars",
-    expectedType: "bars",
+    expectedTypes: ["bars"],
     add: (chart, data) => {
       chart.bars(data, {
         id: "bars",
@@ -64,7 +64,7 @@ const examples: readonly PrimitiveExample[] = [
   {
     name: "line",
     title: "Line",
-    expectedType: "line",
+    expectedTypes: ["line"],
     add: (chart) => {
       chart.line(closes, {
         id: "line",
@@ -77,7 +77,7 @@ const examples: readonly PrimitiveExample[] = [
   {
     name: "step",
     title: "Step",
-    expectedType: "step",
+    expectedTypes: ["step"],
     add: (chart) => {
       chart.step(closes, {
         id: "step",
@@ -90,7 +90,7 @@ const examples: readonly PrimitiveExample[] = [
   {
     name: "dots",
     title: "Dots",
-    expectedType: "dots",
+    expectedTypes: ["dots"],
     add: (chart) => {
       const sparseCloses = closes.map((close, index) =>
         index % 8 === 0 ? close : null,
@@ -105,7 +105,7 @@ const examples: readonly PrimitiveExample[] = [
   {
     name: "area",
     title: "Area",
-    expectedType: "area",
+    expectedTypes: ["area"],
     add: (chart) => {
       chart.area(centeredCloses, {
         id: "area",
@@ -118,7 +118,7 @@ const examples: readonly PrimitiveExample[] = [
   {
     name: "band",
     title: "Band",
-    expectedType: "band",
+    expectedTypes: ["band"],
     add: (chart) => {
       chart.band(bandUpper, bandLower, {
         id: "band",
@@ -129,9 +129,58 @@ const examples: readonly PrimitiveExample[] = [
     },
   },
   {
+    name: "price-line",
+    title: "Price Line",
+    expectedTypes: ["candles", "priceLine"],
+    add: (chart, data) => {
+      const reference = data[500];
+      if (!reference) {
+        throw new RangeError("Price line preview data is missing its reference bar.");
+      }
+      chart
+        .candles(data, {
+          id: "candles",
+          label: "OHLC",
+          bullColor: "#26a69a",
+          bearColor: "#ef5350",
+        })
+        .priceLine(reference.close, {
+          id: "price-line",
+          label: "Reference price",
+          color: "#ffee58",
+          lineStyle: "dashed",
+          axisLabel: true,
+        });
+    },
+  },
+  {
+    name: "time-line",
+    title: "Time Line",
+    expectedTypes: ["candles", "timeLine"],
+    add: (chart, data) => {
+      const eventBar = data[650];
+      if (!eventBar) {
+        throw new RangeError("Time line preview data is missing its event bar.");
+      }
+      chart
+        .candles(data, {
+          id: "candles",
+          label: "OHLC",
+          bullColor: "#26a69a",
+          bearColor: "#ef5350",
+        })
+        .timeLine(eventBar.time, {
+          id: "time-line",
+          label: "Event",
+          color: "#ffee58",
+          lineStyle: "dotted",
+        });
+    },
+  },
+  {
     name: "profile",
     title: "Volume and Estimated Delta Profiles",
-    expectedType: "profile",
+    expectedTypes: ["profile"],
     add: (chart, data) => {
       const windowSize = 14;
       const windowCount = 12;
@@ -188,7 +237,7 @@ const examples: readonly PrimitiveExample[] = [
   {
     name: "histogram",
     title: "Histogram",
-    expectedType: "histogram",
+    expectedTypes: ["histogram"],
     add: (chart) => {
       chart.histogram(
         changes,
@@ -222,7 +271,7 @@ const examples: readonly PrimitiveExample[] = [
   {
     name: "custom",
     title: "Custom",
-    expectedType: "custom",
+    expectedTypes: ["custom"],
     add: (chart) => {
       chart.custom(
         centeredCloses,
@@ -347,13 +396,14 @@ function createDocument(example: PrimitiveExample): ChartDocument {
 
   const document = generator.build();
   const series = document.charts[0]?.series;
+  const actualTypes = series?.map(({ type }) => type);
   if (
     document.charts.length !== 1 ||
-    series?.length !== 1 ||
-    series[0]?.type !== example.expectedType
+    actualTypes?.length !== example.expectedTypes.length ||
+    example.expectedTypes.some((type, index) => actualTypes?.[index] !== type)
   ) {
     throw new Error(
-      `The '${example.name}' preview must contain exactly one '${example.expectedType}' primitive.`,
+      `The '${example.name}' preview must contain these primitive series in order: ${example.expectedTypes.join(", ")}.`,
     );
   }
 

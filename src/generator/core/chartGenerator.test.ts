@@ -174,6 +174,68 @@ test("serializes range and edge-anchored volume and delta profiles", () => {
   });
 });
 
+test("serializes price and time reference lines with validated options", () => {
+  const generator = new ChartGenerator();
+  generator
+    .createChart({ timeline: [100, 200, 300] })
+    .priceLine(105, {
+      id: "resistance",
+      label: "Resistance",
+      color: "#ef5350",
+      lineWidth: 2,
+      lineStyle: "dashed",
+      axisLabel: false,
+    })
+    .timeLine(150, {
+      id: "session-open",
+      label: "Session open",
+      lineStyle: "dotted",
+    });
+
+  expect(generator.build().charts[0]?.series).toEqual([
+    {
+      type: "priceLine",
+      id: "resistance",
+      label: "Resistance",
+      text: "Resistance",
+      color: "#ef5350",
+      layer: "foreground",
+      price: 105,
+      lineWidth: 2,
+      lineStyle: "dashed",
+      axisLabel: false,
+      data: [{ time: 100 }, { time: 200 }, { time: 300 }],
+    },
+    {
+      type: "timeLine",
+      id: "session-open",
+      label: "Session open",
+      text: "Session open",
+      color: "#9ca3af",
+      layer: "foreground",
+      time: 150,
+      lineWidth: 1,
+      lineStyle: "dotted",
+      data: [{ time: 100 }, { time: 200 }, { time: 300 }],
+    },
+  ]);
+});
+
+test("rejects invalid reference line coordinates and styles", () => {
+  const invalidPrice = new ChartGenerator();
+  invalidPrice
+    .createChart({ timeline: [100] })
+    .priceLine(Number.NaN, { id: "invalid-price" });
+  expect(() => invalidPrice.build()).toThrow(/coordinate must be finite/);
+
+  const invalidStyle = new ChartGenerator();
+  invalidStyle.createChart({ timeline: [100] }).timeLine(100, {
+    id: "invalid-style",
+    lineStyle: "wavy" as "solid",
+  });
+  expect(() => invalidStyle.build()).toThrow(/Unsupported reference line style/);
+});
+
 test("rejects invalid profile ranges, bins, and volume values", () => {
   const invalidRange = new ChartGenerator();
   invalidRange.createChart({ timeline: [100, 200] }).profile([

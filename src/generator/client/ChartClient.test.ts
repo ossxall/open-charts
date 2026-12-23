@@ -111,6 +111,93 @@ test("mount accepts band, OHLC bar, and custom drawing series", () => {
   ]);
 });
 
+test("renders and updates reference lines without affecting auto-range", () => {
+  const createDocument = (price: number, time: number) => {
+    const generator = new ChartGenerator();
+    generator
+      .createChart({ id: "references", timeline: [100, 200] })
+      .priceLine(price, {
+        id: "price",
+        label: "Support",
+        lineStyle: "dashed",
+      })
+      .timeLine(time, {
+        id: "time",
+        label: "Event",
+        lineStyle: "dotted",
+      });
+    return generator.build();
+  };
+  const client = new ChartClient();
+  const container = createFakeContainer();
+  client.mount(container as unknown as HTMLElement, createDocument(10, 150));
+
+  const engine = engineAt(0);
+  const pane = { w: 100, h: 100 } as never;
+  const priceLine = engine.definitions.get("price") as SeriesDefinition<
+    { time: number },
+    { time: number },
+    Record<string, never>
+  >;
+  const priceData = seriesAt(engine, "price").data as { time: number }[];
+  const priceContext = createFakeCanvasContext();
+  priceLine.render(
+    priceContext,
+    pane,
+    engine,
+    priceData,
+    priceData,
+    {},
+    0,
+    20,
+  );
+  expect(priceContext.moveTo).toHaveBeenCalledWith(0, 50);
+  expect(priceContext.lineTo).toHaveBeenCalledWith(100, 50);
+  expect(priceContext.setLineDash).toHaveBeenCalledWith([6, 4]);
+  expect(priceLine.priceTags(priceData, priceData)).toEqual([
+    { value: 10, color: "#9ca3af", label: "", drawLine: false },
+  ]);
+  expect(priceLine.valueRange).toBeUndefined();
+
+  const timeLine = engine.definitions.get("time") as SeriesDefinition<
+    { time: number },
+    { time: number },
+    Record<string, never>
+  >;
+  const timeData = seriesAt(engine, "time").data as { time: number }[];
+  const timeContext = createFakeCanvasContext();
+  timeLine.render(
+    timeContext,
+    pane,
+    engine,
+    timeData,
+    timeData,
+    {},
+    0,
+    20,
+  );
+  expect(timeContext.moveTo).toHaveBeenCalledWith(15, 0);
+  expect(timeContext.lineTo).toHaveBeenCalledWith(15, 100);
+  expect(timeContext.setLineDash).toHaveBeenCalledWith([1, 2]);
+
+  client.update(createDocument(12, 200));
+  const updatedContext = createFakeCanvasContext();
+  const updatedData = seriesAt(engine, "price").data as { time: number }[];
+  expect(priceLine.priceTags(updatedData, updatedData)[0]?.value).toBe(12);
+  priceLine.render(
+    updatedContext,
+    pane,
+    engine,
+    updatedData,
+    updatedData,
+    {},
+    0,
+    20,
+  );
+  expect(createChartMock).toHaveBeenCalledOnce();
+  expect(updatedContext.moveTo).toHaveBeenCalledWith(0, 40);
+});
+
 test("renders range volume profiles and signed delta profiles at the pane edge", () => {
   const client = new ChartClient();
   const container = createFakeContainer();
@@ -572,6 +659,9 @@ function createFakeCanvasContext() {
     stroke: vi.fn(),
     fillRect: vi.fn(),
     strokeRect: vi.fn(),
+    fillText: vi.fn(),
+    setLineDash: vi.fn(),
+    measureText: vi.fn((text: string) => ({ width: text.length * 6 })),
   } as unknown as CanvasRenderingContext2D;
 }
 

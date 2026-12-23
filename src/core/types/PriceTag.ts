@@ -17,4 +17,6 @@ export interface PriceTag {
   value: number;
   color: string;
   label: string;
+  /** Skip drawing the horizontal price line while retaining the axis tag. */
+  drawLine?: boolean;
 }
