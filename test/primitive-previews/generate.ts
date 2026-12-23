@@ -1,0 +1,291 @@
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { build } from "vite";
+import { ChartGenerator } from "open-charts/generator";
+import type {
+  ChartBuilder,
+  ChartDocument,
+  OHLCV,
+  ScalarValue,
+} from "open-charts/generator";
+import { createOHLCV } from "../compiler/utils.js";
+
+interface PrimitiveExample {
+  name: string;
+  title: string;
+  expectedType: string;
+  add(chart: ChartBuilder, bars: readonly OHLCV[]): void;
+}
+
+const outputDirectory = dirname(fileURLToPath(import.meta.url));
+const bars = createOHLCV(1_000);
+const closes = bars.map((bar) => bar.close);
+const times = bars.map((bar) => bar.time);
+const centeredCloses = closes.map((close) => close - closes[0]!);
+const changes: ScalarValue[] = closes.map((close, index) =>
+  index === 0 ? null : close - closes[index - 1]!,
+);
+
+const examples: readonly PrimitiveExample[] = [
+  {
+    name: "candles",
+    title: "Candles",
+    expectedType: "candles",
+    add: (chart, data) => {
+      chart.candles(data, {
+        id: "candles",
+        label: "OHLC",
+        bullColor: "#26a69a",
+        bearColor: "#ef5350",
+      });
+    },
+  },
+  {
+    name: "line",
+    title: "Line",
+    expectedType: "line",
+    add: (chart) => {
+      chart.line(closes, {
+        id: "line",
+        label: "Close",
+        color: "#64b5f6",
+        lineWidth: 2,
+      });
+    },
+  },
+  {
+    name: "step",
+    title: "Step",
+    expectedType: "step",
+    add: (chart) => {
+      chart.step(closes, {
+        id: "step",
+        label: "Close",
+        color: "#ffb74d",
+        lineWidth: 2,
+      });
+    },
+  },
+  {
+    name: "dots",
+    title: "Dots",
+    expectedType: "dots",
+    add: (chart) => {
+      const sparseCloses = closes.map((close, index) =>
+        index % 8 === 0 ? close : null,
+      );
+      chart.dots(sparseCloses, {
+        id: "dots",
+        label: "Close",
+        color: "#ba68c8",
+      });
+    },
+  },
+  {
+    name: "area",
+    title: "Area",
+    expectedType: "area",
+    add: (chart) => {
+      chart.area(centeredCloses, {
+        id: "area",
+        label: "Change from first close",
+        color: "#4db6ac",
+        baseValue: 0,
+      });
+    },
+  },
+  {
+    name: "histogram",
+    title: "Histogram",
+    expectedType: "histogram",
+    add: (chart) => {
+      chart.histogram(
+        changes,
+        {
+          id: "histogram",
+          label: "Close change",
+          color: "#26a69a",
+          negativeColor: "#ef5350",
+          baseValue: 0,
+        },
+        (context) => {
+          for (let index = 1; index < context.data.length; index += 1) {
+            const current = context.data[index];
+            const previous = context.data[index - 1];
+            if (current === null || previous === null) continue;
+
+            if (previous <= 0 && current > 0) {
+              context.marker({
+                time: context.times[index]!,
+                value: current,
+                shape: "diamond",
+                color: "#ffee58",
+                label: "Up",
+              });
+            }
+          }
+        },
+      );
+    },
+  },
+  {
+    name: "custom",
+    title: "Custom",
+    expectedType: "custom",
+    add: (chart) => {
+      chart.custom(
+        centeredCloses,
+        {
+          id: "custom",
+          label: "Custom line",
+          color: "#90caf9",
+          lineWidth: 2,
+        },
+        (context) => {
+          context.line(
+            context.data.map((value, index) =>
+              value === null
+                ? null
+                : { time: context.times[index]!, value },
+            ),
+          );
+        },
+      );
+    },
+  },
+];
+
+const browserEntry = `
+import { ChartClient } from "open-charts/client";
+import "open-charts/style.css";
+import type { ChartDocument } from "open-charts/generator";
+
+const chartElement = document.querySelector<HTMLElement>("#chart");
+const documentElement = document.querySelector<HTMLScriptElement>(
+  "#chart-document",
+);
+
+if (!chartElement || !documentElement?.textContent) {
+  throw new Error("The chart preview document or mount element is missing.");
+}
+
+const chartDocument = JSON.parse(documentElement.textContent) as ChartDocument;
+const client = new ChartClient();
+client.mount(chartElement, chartDocument);
+window.addEventListener("pagehide", () => client.destroy(), { once: true });
+`;
+
+function createDocument(example: PrimitiveExample): ChartDocument {
+  const generator = new ChartGenerator();
+  const chart = generator.createChart({
+    id: `primitive-${example.name}`,
+    title: example.title,
+    timeline: times,
+  });
+  example.add(chart, bars);
+
+  const document = generator.build();
+  const series = document.charts[0]?.series;
+  if (
+    document.charts.length !== 1 ||
+    series?.length !== 1 ||
+    series[0]?.type !== example.expectedType
+  ) {
+    throw new Error(
+      `The '${example.name}' preview must contain exactly one '${example.expectedType}' primitive.`,
+    );
+  }
+
+  return document;
+}
+
+function createHtml(title: string, document: ChartDocument): string {
+  const serializedDocument = JSON.stringify(document).replaceAll("<", "\\u003c");
+
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
+    <title>${title} Primitive Preview</title>
+    <style>
+      html, body, #chart {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        overflow: hidden;
+        background: #0f172a;
+      }
+      #chart {
+        display: flex;
+        min-width: 0;
+        min-height: 0;
+      }
+      #chart > .chart-client__chart {
+        display: flex;
+        flex: 1 0 320px;
+        width: 100%;
+        min-width: 0;
+        min-height: 320px;
+      }
+      #chart > .chart-client__chart > .open-charts-root {
+        flex: 1 1 0%;
+        min-height: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="chart" aria-label="${title} chart preview"></main>
+    <script id="chart-document" type="application/json">${serializedDocument}</script>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
+`;
+}
+
+async function generatePreview(
+  example: PrimitiveExample,
+  sourceRoot: string,
+): Promise<void> {
+  const sourceDirectory = join(sourceRoot, example.name);
+  const outputPath = join(outputDirectory, example.name);
+  await mkdir(sourceDirectory, { recursive: true });
+  await mkdir(outputPath, { recursive: true });
+
+  await writeFile(
+    join(sourceDirectory, "index.html"),
+    createHtml(example.title, createDocument(example)),
+  );
+  await writeFile(join(sourceDirectory, "main.ts"), browserEntry);
+
+  await build({
+    configFile: false,
+    root: sourceDirectory,
+    base: "./",
+    build: {
+      outDir: outputPath,
+      emptyOutDir: false,
+      rollupOptions: {
+        input: join(sourceDirectory, "index.html"),
+      },
+    },
+  });
+}
+
+async function main(): Promise<void> {
+  const sourceRoot = await mkdtemp(join(outputDirectory, ".build-"));
+  try {
+    for (const example of examples) {
+      await generatePreview(example, sourceRoot);
+      console.info(`Generated ${example.name}/index.html`);
+    }
+  } finally {
+    await rm(sourceRoot, { recursive: true, force: true });
+  }
+}
+
+await main();
