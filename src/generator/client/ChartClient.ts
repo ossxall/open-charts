@@ -183,7 +183,6 @@ export class ChartClient {
   }
 
   private emit(event: ChartClientEvent): void {
-    console.log("[ChartClient] Chart event", event);
     for (const listener of this.eventListeners) {
       try {
         listener(event);

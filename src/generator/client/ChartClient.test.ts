@@ -66,7 +66,7 @@ test("mount creates a chart engine and loads its initial series data", () => {
   ]);
 });
 
-test("forwards and logs chart engine events and unsubscribes when destroyed", () => {
+test("forwards chart engine events without logging and unsubscribes when destroyed", () => {
   const client = new ChartClient();
   const container = createFakeContainer();
   const log = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -83,7 +83,7 @@ test("forwards and logs chart engine events and unsubscribes when destroyed", ()
     event,
   };
   expect(listener).toHaveBeenCalledWith(forwardedEvent);
-  expect(log).toHaveBeenCalledWith("[ChartClient] Chart event", forwardedEvent);
+  expect(log).not.toHaveBeenCalled();
 
   client.destroy();
   expect(engine.unsubscribe).toHaveBeenCalledOnce();
