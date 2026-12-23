@@ -403,6 +403,14 @@ export class ChartBuilder {
           }
           if (
             style.extend !== undefined &&
+            !CUSTOM_LINE_EXTENSIONS.has(style.extend)
+          ) {
+            throw new TypeError(
+              "Custom line extend must be left, right, or both",
+            );
+          }
+          if (
+            style.extend !== undefined &&
             (points.length !== 2 ||
               points.some((point) => point === null) ||
               points[0]?.time === points[1]?.time)
@@ -680,6 +688,7 @@ const VISUAL_MARKER_SHAPES = new Set<PrimitiveMarkerShape>([
 ]);
 const MAX_VISUAL_LABEL_LENGTH = 128;
 const DEFAULT_BAND_COLOR = "#60a5fa";
+const CUSTOM_LINE_EXTENSIONS = new Set(["left", "right", "both"]);
 const VISUAL_COLOR_PATTERN =
   /^(#[0-9a-f]{3,4}|#[0-9a-f]{6}|#[0-9a-f]{8}|[a-z]{1,24})$/i;
 

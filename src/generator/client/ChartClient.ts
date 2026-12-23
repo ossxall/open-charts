@@ -431,14 +431,23 @@ function createBandDefinition(
     valueRange(_data, values, start, end) {
       let lo = Infinity;
       let hi = -Infinity;
-      for (let index = start; index < end; index += 1) {
-        const point = values[index];
-        if (!point) continue;
-        for (const value of [point.upper, point.lower]) {
-          if (!isFiniteValue(value)) continue;
-          lo = Math.min(lo, value);
-          hi = Math.max(hi, value);
+      const visibleStart = Math.max(0, Math.floor(start));
+      const visibleEnd = Math.min(values.length, Math.ceil(end));
+      for (let index = visibleStart; index < visibleEnd - 1; index += 1) {
+        const first = values[index];
+        const second = values[index + 1];
+        if (
+          !first ||
+          !second ||
+          !isFiniteValue(first.upper) ||
+          !isFiniteValue(first.lower) ||
+          !isFiniteValue(second.upper) ||
+          !isFiniteValue(second.lower)
+        ) {
+          continue;
         }
+        lo = Math.min(lo, first.upper, first.lower, second.upper, second.lower);
+        hi = Math.max(hi, first.upper, first.lower, second.upper, second.lower);
       }
       return Number.isFinite(lo) && Number.isFinite(hi) ? { lo, hi } : null;
     },
@@ -556,10 +565,11 @@ function createOhlcDefinition(
         ctx.moveTo(x + 0.5, highY);
         ctx.lineTo(x + 0.5, lowY);
         if (snapshot.type === "bars") {
-          ctx.moveTo(x - bodyWidth / 2, openY);
-          ctx.lineTo(x + 0.5, openY);
-          ctx.moveTo(x + 0.5, closeY);
-          ctx.lineTo(x + bodyWidth / 2, closeY);
+          const tickCenter = x + 0.5;
+          ctx.moveTo(tickCenter - bodyWidth / 2, openY);
+          ctx.lineTo(tickCenter, openY);
+          ctx.moveTo(tickCenter, closeY);
+          ctx.lineTo(tickCenter + bodyWidth / 2, closeY);
           ctx.stroke();
           continue;
         }

@@ -200,6 +200,27 @@ test("rejects malformed band and custom drawing options", () => {
   expect(() => invalidRange.build()).toThrow(/startTime before endTime/);
 });
 
+test("rejects unsupported custom line extension modes", () => {
+  const generator = new ChartGenerator();
+  generator.createChart({ timeline: [100, 200] }).custom(
+    [null, null],
+    { id: "invalid-extension" },
+    (context) => {
+      context.line(
+        [
+          { time: 100, value: 10 },
+          { time: 200, value: 12 },
+        ],
+        { extend: "sideways" as "right" },
+      );
+    },
+  );
+
+  expect(() => generator.build()).toThrow(
+    /extend must be left, right, or both/,
+  );
+});
+
 test("serializes point colors and annotations from a histogram visual callback", () => {
   const generator = new ChartGenerator();
   const chart = generator.createChart({

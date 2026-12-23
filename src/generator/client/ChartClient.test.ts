@@ -192,9 +192,14 @@ test("renders filled bands, OHLC ticks, and custom shaded regions", () => {
     close: number;
     volume: number;
   }[];
+  engine.barWidth = 1;
   bars.render(barsContext, pane, engine, barsData, barsData, {}, 0, 20);
   expect(barsContext.moveTo).toHaveBeenCalledTimes(9);
   expect(barsContext.lineTo).toHaveBeenCalledTimes(9);
+  expect(barsContext.moveTo).toHaveBeenNthCalledWith(2, 10, 50);
+  expect(barsContext.lineTo).toHaveBeenNthCalledWith(2, 10.5, 50);
+  expect(barsContext.moveTo).toHaveBeenNthCalledWith(3, 10.5, 45);
+  expect(barsContext.lineTo).toHaveBeenNthCalledWith(3, 11, 45);
 
   const customContext = createFakeCanvasContext();
   const custom = engine.definitions.get("drawings") as SeriesDefinition<
@@ -219,6 +224,33 @@ test("renders filled bands, OHLC ticks, and custom shaded regions", () => {
   );
   expect(customContext.fillRect).toHaveBeenCalledTimes(2);
   expect(customContext.strokeRect).toHaveBeenCalledOnce();
+});
+
+test("band auto-range excludes incomplete and isolated points", () => {
+  const client = new ChartClient();
+  const container = createFakeContainer();
+  const generator = new ChartGenerator();
+  generator
+    .createChart({ id: "band-range", timeline: [100, 200, 300, 400, 500] })
+    .band([10, 12, null, 1000, 14], [8, 9, 7, null, 11], { id: "band" });
+
+  client.mount(container as unknown as HTMLElement, generator.build());
+  const engine = engineAt(0);
+  const band = engine.definitions.get("band") as SeriesDefinition<
+    { time: number; upper: number | null; lower: number | null },
+    { time: number; upper: number | null; lower: number | null },
+    Record<string, never>
+  >;
+  const data = seriesAt(engine, "band").data as {
+    time: number;
+    upper: number | null;
+    lower: number | null;
+  }[];
+
+  expect(band.valueRange?.(data, data, 0, data.length, {})).toEqual({
+    lo: 8,
+    hi: 12,
+  });
 });
 
 test("forwards chart engine events without logging and unsubscribes when destroyed", () => {
