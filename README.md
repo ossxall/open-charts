@@ -64,6 +64,7 @@ A generator can build multiple charts, each with its own timeline and price scal
 - `area`
 - `histogram`
 - `band` (filled area between upper and lower values)
+- `profile` (volume or signed-delta bins by price)
 - `custom`
 
 All scalar series in a chart must have the same number of values as its timeline. Supply a strictly increasing Unix-seconds `timeline` in `createChart()` when the chart has no OHLC series; otherwise OHLC timestamps provide the timeline. Scalar values can be numbers or `null`; non-finite numeric values are serialized as gaps.
@@ -89,6 +90,38 @@ chart.band(upperValues, lowerValues, {
 ```
 
 Use `.bars(ohlcData)` to render OHLC bars instead of candle bodies. Bars can be overlaid with a candle series when their timestamps align. Use a separate chart when a series needs an independent price scale. `background` and `foreground` series layers set drawing order within a chart; they do not create additional panes.
+
+## Volume and delta profiles
+
+`profile()` renders one or more precomputed price profiles. Range profiles occupy the time interval they describe; edge profiles stay pinned to the left or right edge of the pane. Each bin supplies its lower and upper price bounds and a precomputed metric value. Use `volume` or `value` for non-negative measures such as volume, TPO, or trade count, and `delta` for signed values:
+
+```ts
+chart.profile(
+  [
+    {
+      id: "window-1",
+      metric: "volume",
+      placement: { type: "range", startTime: windowStart, endTime: windowEnd },
+      bins: [
+        { low: 99, high: 100, value: 120 },
+        { low: 100, high: 101, value: 245 },
+      ],
+    },
+    {
+      id: "right-edge-delta",
+      metric: "delta",
+      placement: { type: "edge", side: "right" },
+      bins: [
+        { low: 99, high: 100, value: -35 },
+        { low: 100, high: 101, value: 62 },
+      ],
+    },
+  ],
+  { id: "profiles", maxWidth: 160 },
+);
+```
+
+Add more range entries to show multiple profiles, such as one per 14-bar window. Delta bins use a zero-centered scale and separate positive/negative colors. The primitive draws the supplied bins; it does not aggregate volume by price, partition bars into windows, or calculate trade-side delta. Supply those calculations upstream. Accurate delta requires buy/sell or trade-side data; OHLCV alone is not sufficient.
 
 ## Visual callbacks and custom drawing
 

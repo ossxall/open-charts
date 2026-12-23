@@ -111,6 +111,109 @@ test("mount accepts band, OHLC bar, and custom drawing series", () => {
   ]);
 });
 
+test("renders range volume profiles and signed delta profiles at the pane edge", () => {
+  const client = new ChartClient();
+  const container = createFakeContainer();
+  const generator = new ChartGenerator();
+  generator
+    .createChart({ id: "profile-chart", timeline: [100, 200] })
+    .profile(
+      [
+        {
+          id: "range-volume",
+          metric: "volume",
+          placement: { type: "range", startTime: 100, endTime: 200 },
+          bins: [
+            { low: 9, high: 10, value: 5 },
+            { low: 10, high: 11, value: 10 },
+          ],
+        },
+        {
+          id: "edge-delta",
+          metric: "delta",
+          placement: { type: "edge", side: "right" },
+          bins: [
+            { low: 9, high: 10, value: -2 },
+            { low: 10, high: 11, value: 1 },
+          ],
+        },
+      ],
+      { id: "profiles", maxWidth: 40 },
+    );
+
+  client.mount(container as unknown as HTMLElement, generator.build());
+
+  const engine = engineAt(0);
+  expect(seriesAt(engine, "profiles").data).toEqual([
+    { time: 100 },
+    { time: 200 },
+  ]);
+  const profile = engine.definitions.get("profiles") as SeriesDefinition<
+    { time: number },
+    { time: number },
+    Record<string, never>
+  >;
+  const data = seriesAt(engine, "profiles").data as { time: number }[];
+  const context = createFakeCanvasContext();
+  profile.render(
+    context,
+    { w: 100, h: 100 } as never,
+    engine,
+    data,
+    data,
+    {},
+    8,
+    12,
+  );
+
+  expect(context.fillRect).toHaveBeenCalledTimes(4);
+  expect(context.fillRect).toHaveBeenNthCalledWith(1, 10, 50, 5, 5);
+  expect(context.fillRect).toHaveBeenNthCalledWith(2, 10, 45, 10, 5);
+  expect(context.fillRect).toHaveBeenNthCalledWith(3, 60, 50, 20, 5);
+  expect(context.fillRect).toHaveBeenNthCalledWith(4, 80, 45, 10, 5);
+  expect(profile.valueRange?.(data, data, 0, data.length, {})).toEqual({
+    lo: 9,
+    hi: 11,
+  });
+});
+
+test("updates profile bins without replacing the mounted chart", () => {
+  const createDocument = (high: number) => {
+    const generator = new ChartGenerator();
+    generator
+      .createChart({ id: "profile-update", timeline: [100, 200] })
+      .profile(
+        [
+          {
+            id: "right-edge",
+            placement: { type: "edge", side: "right" },
+            bins: [{ low: 9, high, value: 10 }],
+          },
+        ],
+        { id: "profiles" },
+      );
+    return generator.build();
+  };
+
+  const client = new ChartClient();
+  const container = createFakeContainer();
+  client.mount(container as unknown as HTMLElement, createDocument(10));
+  const engine = engineAt(0);
+  client.update(createDocument(12));
+
+  const profile = engine.definitions.get("profiles") as SeriesDefinition<
+    { time: number },
+    { time: number },
+    Record<string, never>
+  >;
+  const data = seriesAt(engine, "profiles").data as { time: number }[];
+  expect(createChartMock).toHaveBeenCalledOnce();
+  expect(profile.valueRange?.(data, data, 0, data.length, {})).toEqual({
+    lo: 9,
+    hi: 12,
+  });
+});
+
 test("renders filled bands, OHLC ticks, and custom shaded regions", () => {
   const client = new ChartClient();
   const container = createFakeContainer();

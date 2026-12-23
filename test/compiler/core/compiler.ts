@@ -12,6 +12,7 @@ const SERIES_TYPES = new Set([
   "dots",
   "area",
   "histogram",
+  "profile",
   "custom",
 ]);
 
@@ -210,6 +211,8 @@ function validateSeriesData(
       }
       continue;
     }
+
+    if (series.type === "profile") continue;
 
     if (point.value !== null && !isFiniteNumber(point.value)) {
       throw new TypeError(

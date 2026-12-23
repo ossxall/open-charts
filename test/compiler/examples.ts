@@ -349,75 +349,44 @@ chart2.line(macdOutput.signal, {
   label: "Signal",
   color: "yellow",
 });
-chart2.histogram(macdOutput.histogram, {
-  id: "histogram",
-  label: "Histogram",
-  color: "purple",
-  negativeColor: "#ef5350",
-}, (ctx) => {
-  for (let index = 1; index < ctx.data.length; index += 1) {
-    const current = ctx.data[index];
-    const previous = ctx.data[index - 1];
-    if (current === null || previous === null) continue;
+chart2.histogram(
+  macdOutput.histogram,
+  {
+    id: "histogram",
+    label: "Histogram",
+    color: "purple",
+    negativeColor: "#ef5350",
+  },
+  (ctx) => {
+    for (let index = 1; index < ctx.data.length; index += 1) {
+      const current = ctx.data[index];
+      const previous = ctx.data[index - 1];
+      if (current === null || previous === null) continue;
 
-    const rising = current > previous;
-    ctx.colorAt(
-      ctx.times[index]!,
-      current >= 0
-        ? rising
-          ? "#26a69a"
-          : "#80cbc4"
-        : rising
-          ? "#ef9a9a"
-          : "#ef5350",
-    );
+      const rising = current > previous;
+      ctx.colorAt(
+        ctx.times[index]!,
+        current >= 0
+          ? rising
+            ? "#26a69a"
+            : "#80cbc4"
+          : rising
+            ? "#ef9a9a"
+            : "#ef5350",
+      );
 
-    if (previous <= 0 && current > 0) {
-      ctx.marker({
-        time: ctx.times[index]!,
-        value: 0,
-        shape: "diamond",
-        color: "#26a69a",
-        label: "Zero",
-      });
+      if (previous <= 0 && current > 0) {
+        ctx.marker({
+          time: ctx.times[index]!,
+          value: 0,
+          shape: "diamond",
+          color: "#26a69a",
+          label: "Zero",
+        });
+      }
     }
-  }
-});
+  },
+);
 
 export const JSONInstructions = engine.build();
 
-// Implemented in this test: candles, line, step, dots, area, histogram,
-// per-point visual callbacks, annotations, and custom time/value lines. The
-// remaining families are documented for future primitive adapters.
-
-/**
- * Built-in primitives accept (data, options, visualCallback).
- * Custom primitives accept (data, options, drawCallback), with the same visual
- * methods available on their drawing context.
- *
- * 1. **Línea:** EMA, SMA, RSI
- * 2. **Línea escalonada:** Supertrend, pivotes por periodo
- * 3. **Línea con cortes:** VWAP que se reinicia cada sesión
- * 4. **Área:** volumen suavizado, curva de capital
- * 5. **Columnas:** volumen
- * 6. **Histograma desde una base:** MACD, Awesome Oscillator
- * 7. **Puntos o cruces:** Parabolic SAR
- * 8. **Banda (relleno entre series):** Bandas de Bollinger, nube Ichimoku
- * 9. **Velas OHLC:** Heikin Ashi
- * 10. **Barras OHLC:** precio de otro símbolo
- * 11. **Forma o flecha:** señales de compra y venta
- * 12. **Texto o etiqueta:** "Doji", "HH", "LL"
- * 13. **Color de vela:** tendencia alcista o bajista
- * 14. **Color de fondo:** sesiones de Londres y Nueva York
- * 15. **Línea horizontal:** niveles 30 y 70 del RSI
- * 16. **Línea vertical:** apertura de sesión
- * 17. **Segmento:** divergencias
- * 18. **Rayo o línea extendida:** líneas de tendencia
- * 19. **Rectángulo:** order blocks, Fair Value Gaps
- * 20. **Polilínea:** ZigZag
- * 21. **Polígono relleno:** patrones armónicos
- * 22. **Curva o arco:** ciclos, arcos de Fibonacci
- * 23. **Barras horizontales por precio:** Volume Profile
- * 24. **Tabla:** panel de señales multi-temporalidad
- * 25. **Etiqueta en el eje de precio:** último valor del indicador
- */

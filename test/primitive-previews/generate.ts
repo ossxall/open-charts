@@ -7,6 +7,7 @@ import type {
   ChartBuilder,
   ChartDocument,
   OHLCV,
+  ProfileBin,
   ScalarValue,
 } from "open-charts/generator";
 import { createOHLCV } from "../compiler/utils.js";
@@ -128,6 +129,63 @@ const examples: readonly PrimitiveExample[] = [
     },
   },
   {
+    name: "profile",
+    title: "Volume and Estimated Delta Profiles",
+    expectedType: "profile",
+    add: (chart, data) => {
+      const windowSize = 14;
+      const windowCount = 12;
+      const colors = [
+        "#42a5f5",
+        "#7e57c2",
+        "#26a69a",
+        "#ffa726",
+        "#ec407a",
+        "#8d6e63",
+      ];
+      const volumeProfiles = Array.from({ length: windowCount }, (_, index) => {
+        const startIndex = index * windowSize;
+        const endIndex = startIndex + windowSize;
+        const start = data[startIndex];
+        const end = data[endIndex - 1];
+        if (!start || !end) {
+          throw new RangeError("Profile preview data does not cover every window.");
+        }
+        return {
+          id: `volume-window-${index + 1}`,
+          metric: "volume" as const,
+          placement: {
+            type: "range" as const,
+            startTime: start.time,
+            endTime: end.time,
+          },
+          color: colors[index % colors.length]!,
+          bins: buildProfileBins(data, startIndex, endIndex, "volume"),
+        };
+      });
+      const deltaStart = data.length - windowSize * windowCount;
+      const deltaEnd = data.length;
+
+      chart.profile(
+        [
+          ...volumeProfiles,
+          {
+            id: "edge-delta",
+            metric: "delta",
+            placement: { type: "edge", side: "right" },
+            bins: buildProfileBins(data, deltaStart, deltaEnd, "delta"),
+          },
+        ],
+        {
+          id: "profiles",
+          label: "14-bar volume profiles and estimated edge delta",
+          maxWidth: 150,
+          opacity: 0.8,
+        },
+      );
+    },
+  },
+  {
     name: "histogram",
     title: "Histogram",
     expectedType: "histogram",
@@ -223,6 +281,40 @@ const examples: readonly PrimitiveExample[] = [
     },
   },
 ];
+
+function buildProfileBins(
+  data: readonly OHLCV[],
+  startIndex: number,
+  endIndex: number,
+  metric: "volume" | "delta",
+): ProfileBin[] {
+  const window = data.slice(startIndex, endIndex);
+  if (window.length === 0) {
+    throw new RangeError("Profile preview windows must contain OHLCV data.");
+  }
+
+  const low = Math.floor(Math.min(...window.map((bar) => bar.low)));
+  const observedHigh = Math.ceil(Math.max(...window.map((bar) => bar.high)));
+  const high = observedHigh > low ? observedHigh : low + 1;
+  const binCount = 12;
+  const binSize = (high - low) / binCount;
+  const bins: ProfileBin[] = Array.from({ length: binCount }, (_, index) => ({
+    low: low + index * binSize,
+    high: index === binCount - 1 ? high : low + (index + 1) * binSize,
+    value: 0,
+  }));
+
+  for (const bar of window) {
+    const rawIndex = Math.floor((bar.close - low) / binSize);
+    const binIndex = Math.max(0, Math.min(binCount - 1, rawIndex));
+    const direction = bar.close >= bar.open ? 1 : -1;
+    bins[binIndex]!.value += metric === "delta"
+      ? direction * bar.volume
+      : bar.volume;
+  }
+
+  return bins;
+}
 
 const browserEntry = `
 import { ChartClient } from "open-charts/client";

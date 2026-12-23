@@ -17,6 +17,9 @@ import type {
   CustomSeriesSnapshot,
   PrimitiveVisualAnnotation,
   PrimitiveVisualSnapshot,
+  ProfileInstanceSnapshot,
+  ProfileSeriesSnapshot,
+  ProfileTimePoint,
   SeriesSnapshot,
   ValuePoint,
 } from "../core/ChartGenerator";
@@ -46,6 +49,10 @@ interface VisualState {
   pointColorsByTime: ReadonlyMap<number, string>;
 }
 
+interface ProfileState {
+  current: ProfileSeriesSnapshot;
+}
+
 const EMPTY_VISUAL: PrimitiveVisualSnapshot = {
   pointColors: [],
   annotations: [],
@@ -57,6 +64,7 @@ interface MountedChart {
   unsubscribe: () => void;
   structure: string;
   customCommands: Map<string, { current: readonly CustomDrawCommand[] }>;
+  profiles: Map<string, ProfileState>;
   visuals: Map<string, VisualState>;
 }
 
@@ -171,11 +179,12 @@ export class ChartClient {
       string,
       { current: readonly CustomDrawCommand[] }
     >();
+    const profiles = new Map<string, ProfileState>();
     const visuals = new Map<string, VisualState>();
     const instances = snapshot.series.map((series) => ({
       series,
       instance: engine.api.addSeries(
-        createDefinition(series, customCommands, visuals),
+        createDefinition(series, customCommands, profiles, visuals),
       ),
     }));
     for (const entry of instances) {
@@ -183,7 +192,15 @@ export class ChartClient {
     }
     engine.api.assertSeriesTimeAlignment();
 
-    return { host, engine, unsubscribe, structure, customCommands, visuals };
+    return {
+      host,
+      engine,
+      unsubscribe,
+      structure,
+      customCommands,
+      profiles,
+      visuals,
+    };
   }
 
   private emit(event: ChartClientEvent): void {
@@ -213,6 +230,10 @@ export class ChartClient {
         const commandState = mounted.customCommands.get(series.id);
         if (commandState) commandState.current = series.commands;
       }
+      if (series.type === "profile") {
+        const profileState = mounted.profiles.get(series.id);
+        if (profileState) profileState.current = series;
+      }
       const instance = engine.api.getSeries(series.id);
       if (!instance) {
         throw new Error(`Missing Open Charts series '${series.id}'`);
@@ -236,6 +257,8 @@ function chartStructure(snapshot: ChartDocument["charts"][number]): string {
         ? { bullColor: series.bullColor, bearColor: series.bearColor }
         : series.type === "band"
         ? { fillOpacity: series.fillOpacity }
+        : series.type === "profile"
+        ? { maxWidth: series.maxWidth, opacity: series.opacity }
         : {
             priceTagColor: series.priceTagColor,
             ...(series.type === "custom"
@@ -294,6 +317,7 @@ function restoreViewState(engine: ChartEngine, state: ViewState): void {
 function createDefinition(
   series: SeriesSnapshot,
   customCommands: Map<string, { current: readonly CustomDrawCommand[] }>,
+  profiles: Map<string, ProfileState>,
   visuals: Map<string, VisualState>,
 ) {
   const visualState = createVisualState(series.visual ?? EMPTY_VISUAL);
@@ -306,6 +330,11 @@ function createDefinition(
       return createOhlcDefinition(series, visualState);
     case "band":
       return createBandDefinition(series);
+    case "profile": {
+      const state = { current: series };
+      profiles.set(series.id, state);
+      return createProfileDefinition(series, state);
+    }
     case "custom":
       {
         const commandState = { current: series.commands };
@@ -339,6 +368,171 @@ function createDefinition(
         visualState,
       );
   }
+}
+
+function createProfileDefinition(
+  snapshot: ProfileSeriesSnapshot,
+  state: ProfileState,
+): SeriesDefinition<ProfileTimePoint, ProfileTimePoint, EmptyParams> {
+  return {
+    id: snapshot.id,
+    label: snapshot.label,
+    color: snapshot.color,
+    layer: snapshot.layer,
+    priceTagColor: snapshot.color,
+    params: {},
+
+    compute(data) {
+      return [...data];
+    },
+
+    render(
+      ctx: CanvasRenderingContext2D,
+      pane: MainPane,
+      engine: ChartEngine,
+      _data: readonly ProfileTimePoint[],
+      values: readonly ProfileTimePoint[],
+      _params: EmptyParams,
+      priceMin: number,
+      priceMax: number,
+    ) {
+      const current = state.current;
+      for (const profile of current.profiles) {
+        const bounds = profileBounds(
+          profile,
+          current.maxWidth,
+          pane,
+          engine,
+          values,
+        );
+        if (!bounds) continue;
+
+        const maxValue = profile.bins.reduce(
+          (max, bin) =>
+            Math.max(
+              max,
+              profile.metric === "delta" ? Math.abs(bin.value) : bin.value,
+            ),
+          0,
+        );
+        if (maxValue <= 0) continue;
+
+        const width = bounds.right - bounds.left;
+        if (width <= 0) continue;
+        const center = bounds.left + width / 2;
+        ctx.save();
+        ctx.globalAlpha = current.opacity;
+        for (const bin of profile.bins) {
+          const highY = engine.utils.yOf(bin.high, pane, priceMin, priceMax);
+          const lowY = engine.utils.yOf(bin.low, pane, priceMin, priceMax);
+          const rawTop = Math.min(highY, lowY);
+          const rawBottom = Math.max(highY, lowY);
+          if (rawBottom <= 0 || rawTop >= pane.h) continue;
+          const top = Math.max(0, rawTop);
+          const bottom = Math.min(pane.h, rawBottom);
+          const barHeight = Math.max(1, bottom - top);
+
+          let left: number;
+          let right: number;
+          let color: string;
+          if (profile.metric === "delta") {
+            const barWidth = (Math.abs(bin.value) / maxValue) * (width / 2);
+            left = bin.value < 0 ? center - barWidth : center;
+            right = bin.value < 0 ? center : center + barWidth;
+            color =
+              bin.value < 0 ? profile.negativeColor : profile.positiveColor;
+          } else {
+            const barWidth = (bin.value / maxValue) * width;
+            const align =
+              profile.placement.type === "range"
+                ? profile.placement.align ?? "left"
+                : profile.placement.side ?? "right";
+            left = align === "right" ? bounds.right - barWidth : bounds.left;
+            right = align === "right" ? bounds.right : bounds.left + barWidth;
+            color = profile.color;
+          }
+
+          left = Math.max(0, left);
+          right = Math.min(pane.w, right);
+          if (right <= left) continue;
+          ctx.fillStyle = color;
+          ctx.fillRect(left, top, right - left, barHeight);
+        }
+        ctx.restore();
+      }
+    },
+
+    tooltipRow() {
+      return null;
+    },
+
+    priceTags() {
+      return [];
+    },
+
+    valueRange(_data, _values, start, end) {
+      let lo = Infinity;
+      let hi = -Infinity;
+      for (const profile of state.current.profiles) {
+        if (
+          profile.placement.type === "range" &&
+          !profileOverlapsVisibleRange(profile, state.current.data, start, end)
+        ) {
+          continue;
+        }
+        for (const bin of profile.bins) {
+          lo = Math.min(lo, bin.low);
+          hi = Math.max(hi, bin.high);
+        }
+      }
+      return Number.isFinite(lo) && Number.isFinite(hi) ? { lo, hi } : null;
+    },
+
+    legend() {
+      return [];
+    },
+  };
+}
+
+function profileBounds(
+  profile: ProfileInstanceSnapshot,
+  maxWidth: number,
+  pane: MainPane,
+  engine: ChartEngine,
+  values: readonly ProfileTimePoint[],
+): { left: number; right: number } | null {
+  if (profile.placement.type === "edge") {
+    const width = Math.min(maxWidth, pane.w);
+    return profile.placement.side === "left"
+      ? { left: 0, right: width }
+      : { left: pane.w - width, right: pane.w };
+  }
+
+  const startIndex = timeToLogicalIndex(profile.placement.startTime, values);
+  const endIndex = timeToLogicalIndex(profile.placement.endTime, values);
+  if (startIndex === undefined || endIndex === undefined) return null;
+  const startX = engine.utils.xOf(startIndex);
+  const endX = engine.utils.xOf(endIndex);
+  const left = Math.max(0, Math.min(startX, endX));
+  const right = Math.min(pane.w, Math.max(startX, endX));
+  return right > left ? { left, right } : null;
+}
+
+function profileOverlapsVisibleRange(
+  profile: ProfileInstanceSnapshot,
+  timeline: readonly ProfileTimePoint[],
+  start: number,
+  end: number,
+): boolean {
+  if (profile.placement.type !== "range") return true;
+  const profileStart = timeToLogicalIndex(profile.placement.startTime, timeline);
+  const profileEnd = timeToLogicalIndex(profile.placement.endTime, timeline);
+  return (
+    profileStart !== undefined &&
+    profileEnd !== undefined &&
+    profileEnd >= start &&
+    profileStart < end
+  );
 }
 
 function createBandDefinition(

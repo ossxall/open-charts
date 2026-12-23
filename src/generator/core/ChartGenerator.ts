@@ -29,6 +29,17 @@ import {
   DEFAULT_LINE_COLOR,
 } from "../primitives/line";
 import {
+  cloneProfileInstances,
+  DEFAULT_PROFILE_COLOR,
+  normalizeProfileInstances,
+  validateProfileOptions,
+} from "../primitives/profile";
+import type {
+  ProfileInstance,
+  ProfileOptions,
+  ProfileSeriesSnapshot,
+} from "../primitives/profile/types";
+import {
   assertSameTimeline,
   validateTimeline,
 } from "../primitives/shared/timeline";
@@ -77,6 +88,16 @@ export type {
   BandSeriesSnapshot,
 } from "../primitives/band/types";
 export type {
+  ProfileBin,
+  ProfileInstance,
+  ProfileInstanceSnapshot,
+  ProfileMetric,
+  ProfileOptions,
+  ProfilePlacement,
+  ProfileSeriesSnapshot,
+  ProfileTimePoint,
+} from "../primitives/profile/types";
+export type {
   BarOptions,
   BarSeriesSnapshot,
   CandleOptions,
@@ -122,6 +143,7 @@ export type SeriesSnapshot =
   | CandleSeriesSnapshot
   | BarSeriesSnapshot
   | BandSeriesSnapshot
+  | ProfileSeriesSnapshot
   | ValueSeriesSnapshot
   | CustomSeriesSnapshot;
 
@@ -148,6 +170,11 @@ type PendingSeries =
       options: BandOptions;
       upper: readonly ScalarValue[];
       lower: readonly ScalarValue[];
+    }
+  | {
+      type: "profile";
+      options: ProfileOptions;
+      profiles: readonly ProfileInstance[];
     }
   | {
       type: PrimitiveKind | "custom";
@@ -285,6 +312,18 @@ export class ChartBuilder {
     return this;
   }
 
+  profile(
+    profiles: readonly ProfileInstance[],
+    options: ProfileOptions = {},
+  ): this {
+    this.pending.push({
+      type: "profile",
+      options: { ...options },
+      profiles: cloneProfileInstances(profiles),
+    });
+    return this;
+  }
+
   custom(
     data: readonly ScalarValue[],
     options: PrimitiveOptions,
@@ -374,6 +413,26 @@ export class ChartBuilder {
             upper: pending.upper[pointIndex]!,
             lower: pending.lower[pointIndex]!,
           })),
+        };
+      }
+
+      if (pending.type === "profile") {
+        const { maxWidth, opacity } = validateProfileOptions(pending.options);
+        const profiles = normalizeProfileInstances(
+          pending.profiles,
+          pending.options,
+        );
+        const color = pending.options.color ?? DEFAULT_PROFILE_COLOR;
+        return {
+          type: "profile",
+          id,
+          label,
+          color,
+          layer,
+          maxWidth,
+          opacity,
+          profiles,
+          data: times.map((time) => ({ time })),
         };
       }
 
@@ -716,6 +775,8 @@ function defaultColor(type: PendingSeries["type"]): string {
       return DEFAULT_HISTOGRAM_COLOR;
     case "custom":
       return DEFAULT_CUSTOM_COLOR;
+    case "profile":
+      return DEFAULT_PROFILE_COLOR;
     case "area":
       return DEFAULT_AREA_COLOR;
     case "dots":

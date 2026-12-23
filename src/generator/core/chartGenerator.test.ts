@@ -111,6 +111,101 @@ test("serializes bands and converts non-finite boundary values to gaps", () => {
   expect(upper[1]).toBeNaN();
 });
 
+test("serializes range and edge-anchored volume and delta profiles", () => {
+  const bins = [
+    { low: 100, high: 101, value: 12 },
+    { low: 101, high: 102, value: 20 },
+  ];
+  const generator = new ChartGenerator();
+  generator
+    .createChart({ timeline: [100, 200, 300] })
+    .profile(
+      [
+        {
+          id: "window-1",
+          metric: "volume",
+          placement: { type: "range", startTime: 100, endTime: 200 },
+          bins,
+        },
+        {
+          id: "right-delta",
+          metric: "delta",
+          placement: { type: "edge", side: "right" },
+          bins: [
+            { low: 100, high: 101, value: -4 },
+            { low: 101, high: 102, value: 8 },
+          ],
+        },
+      ],
+      { id: "profiles", maxWidth: 120 },
+    );
+  bins[0]!.value = 999;
+
+  expect(generator.build().charts[0]?.series[0]).toMatchObject({
+    type: "profile",
+    id: "profiles",
+    maxWidth: 120,
+    profiles: [
+      {
+        id: "window-1",
+        metric: "volume",
+        placement: {
+          type: "range",
+          startTime: 100,
+          endTime: 200,
+          align: "left",
+        },
+        bins: [
+          { low: 100, high: 101, value: 12 },
+          { low: 101, high: 102, value: 20 },
+        ],
+      },
+      {
+        id: "right-delta",
+        metric: "delta",
+        placement: { type: "edge", side: "right" },
+        bins: [
+          { low: 100, high: 101, value: -4 },
+          { low: 101, high: 102, value: 8 },
+        ],
+      },
+    ],
+    data: [{ time: 100 }, { time: 200 }, { time: 300 }],
+  });
+});
+
+test("rejects invalid profile ranges, bins, and volume values", () => {
+  const invalidRange = new ChartGenerator();
+  invalidRange.createChart({ timeline: [100, 200] }).profile([
+    {
+      placement: { type: "range", startTime: 200, endTime: 100 },
+      bins: [{ low: 1, high: 2, value: 3 }],
+    },
+  ]);
+  expect(() => invalidRange.build()).toThrow(/startTime before endTime/);
+
+  const negativeVolume = new ChartGenerator();
+  negativeVolume.createChart({ timeline: [100] }).profile([
+    {
+      placement: { type: "edge" },
+      bins: [{ low: 1, high: 2, value: -1 }],
+    },
+  ]);
+  expect(() => negativeVolume.build()).toThrow(/cannot contain negative values/);
+
+  const overlappingBins = new ChartGenerator();
+  overlappingBins.createChart({ timeline: [100] }).profile([
+    {
+      placement: { type: "edge" },
+      bins: [
+        { low: 1, high: 3, value: 2 },
+        { low: 2, high: 4, value: 3 },
+      ],
+    },
+  ]);
+  expect(() => overlappingBins.build()).toThrow(/must not overlap/);
+});
+
 test("OHLC bars can overlay candles on the same timeline", () => {
   const candles = [
     { time: 100, open: 10, high: 12, low: 9, close: 11, volume: 5 },
