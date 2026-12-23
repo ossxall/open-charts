@@ -1,5 +1,4 @@
 import type { ChartEngine } from "../core/ChartEngine";
-import { _openSeriesSettings } from "./_openSeriesSettings";
 
 const GEAR_ICON = `
   <svg
@@ -50,7 +49,7 @@ const _delegationBound = new WeakSet<HTMLElement>();
  * 1. Skip the container if delegation is already attached.
  * 2. Listen for clicks and resolve the relevant control.
  * 3. Read the series id from the control's data attribute.
- * 4. Resolve the series and open settings or delete it.
+ * 4. Resolve the series and emit a settings or delete request.
  * 5. The listener is tied to the engine abort signal and is removed when the engine is disposed.
  * 
  */
@@ -75,7 +74,11 @@ function _bindSettingsDelegation(
         const series = engine.api.getSeries(settingsTarget.dataset.seriesId);
 
         if (series) {
-          _openSeriesSettings(engine, series);
+          engine.emit({
+            type: "series:settings-request",
+            seriesId: series.def.id,
+            series,
+          });
         }
 
         return;
@@ -88,8 +91,14 @@ function _bindSettingsDelegation(
       if (deleteTarget && deleteTarget.dataset.seriesId) {
         event.stopPropagation();
 
-        if (engine.api.removeSeries(deleteTarget.dataset.seriesId)) {
-          _updateIndicatorLegend(engine, -1);
+        const series = engine.api.getSeries(deleteTarget.dataset.seriesId);
+
+        if (series) {
+          engine.emit({
+            type: "series:delete-request",
+            seriesId: series.def.id,
+            series,
+          });
         }
       }
     },
@@ -105,9 +114,8 @@ function _bindSettingsDelegation(
  * 3. Build the legend values for the current bar using the series definition.
  * 4. Create the legend item if it does not exist.
  * 5. Refresh its values and visibility state without replacing the controls.
- * 6. Existing legend items are reused when possible. The settings button stores
- * the series id so the delegated click handler can resolve the corresponding
- * series and open its settings modal.
+ * 6. Existing legend items are reused when possible. The settings and delete
+ * buttons emit requests for the corresponding series.
  * 
  */
 export function _updateIndicatorLegend(

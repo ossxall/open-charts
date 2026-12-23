@@ -56,6 +56,16 @@ export type ChartEvent =
       series: AnyChartSeries;
     }
   | {
+      type: "series:settings-request";
+      seriesId: string;
+      series: AnyChartSeries;
+    }
+  | {
+      type: "series:delete-request";
+      seriesId: string;
+      series: AnyChartSeries;
+    }
+  | {
       type: "series:visibility";
       seriesId: string;
       visible: boolean;
