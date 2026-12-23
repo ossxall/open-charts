@@ -38,8 +38,7 @@
   },
   "scripts": {
     "build": "tsup",
-    "build:lib": "tsup",
-    "prepublishOnly": "npm run build:lib",
+    "prepublishOnly": "npm run build",
     "docs": "typedoc && serve docs",
     "test": "vitest --root ."
   },
