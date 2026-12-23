@@ -8,7 +8,8 @@
     "pretest": "npm --prefix ../.. run build",
     "start": "tsx server.ts",
     "test": "npm --prefix ../.. test -- test/compiler/core/compiler.test.ts",
-    "type-check": "tsc --noEmit"
+    "type-check": "tsc --noEmit",
+    "previews": "npm --prefix ../.. run build && tsx ../primitive-previews/generate.ts"
   },
   "keywords": [],
   "author": "",

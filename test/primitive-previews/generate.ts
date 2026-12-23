@@ -1,5 +1,5 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
 import { ChartGenerator } from "open-charts/generator";
@@ -253,6 +253,7 @@ async function generatePreview(
 ): Promise<void> {
   const sourceDirectory = join(sourceRoot, example.name);
   const outputPath = join(outputDirectory, example.name);
+  const bundlePath = join(sourceDirectory, "bundle");
   await mkdir(sourceDirectory, { recursive: true });
   await mkdir(outputPath, { recursive: true });
 
@@ -267,13 +268,90 @@ async function generatePreview(
     root: sourceDirectory,
     base: "./",
     build: {
-      outDir: outputPath,
-      emptyOutDir: false,
+      outDir: bundlePath,
+      emptyOutDir: true,
       rollupOptions: {
         input: join(sourceDirectory, "index.html"),
       },
     },
   });
+
+  const builtHtml = await readFile(join(bundlePath, "index.html"), "utf8");
+  const standaloneHtml = await inlineBuiltAssets(bundlePath, builtHtml);
+  await removePreviouslyGeneratedAssets(outputPath);
+  await writeFile(join(outputPath, "index.html"), standaloneHtml);
+}
+
+async function inlineBuiltAssets(
+  bundlePath: string,
+  html: string,
+): Promise<string> {
+  const scriptTags = [...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"[^>]*><\/script>/gi)];
+  if (scriptTags.length !== 1) {
+    throw new Error(
+      `Expected one bundled JavaScript file, received ${scriptTags.length}.`,
+    );
+  }
+
+  const scriptTag = scriptTags[0]!;
+  const scriptUrl = scriptTag[1]!;
+  const scriptPath = join(bundlePath, scriptUrl.replace(/^\.\//, ""));
+  const javascript = (await readFile(scriptPath, "utf8")).replace(
+    /<\/script/gi,
+    "<\\/script",
+  );
+  let standaloneHtml = html.replace(
+    scriptTag[0],
+    `<script type="module">\n${javascript}\n</script>`,
+  );
+
+  const stylesheetTags = [
+    ...standaloneHtml.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*>/gi),
+  ];
+  for (const stylesheetTag of stylesheetTags) {
+    const stylesheetUrl = stylesheetTag[0].match(/\bhref="([^"]+)"/i)?.[1];
+    if (!stylesheetUrl) {
+      throw new Error("The generated stylesheet link is missing its href.");
+    }
+
+    const stylesheetPath = join(
+      bundlePath,
+      stylesheetUrl.replace(/^\.\//, ""),
+    );
+    const css = await readFile(stylesheetPath, "utf8");
+    standaloneHtml = standaloneHtml.replace(
+      stylesheetTag[0],
+      `<style>\n${css}\n</style>`,
+    );
+  }
+
+  return standaloneHtml.replace(/[ \t]+$/gm, "");
+}
+
+async function removePreviouslyGeneratedAssets(outputPath: string): Promise<void> {
+  let previousHtml: string;
+  try {
+    previousHtml = await readFile(join(outputPath, "index.html"), "utf8");
+  } catch (error) {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "ENOENT"
+    ) {
+      return;
+    }
+    throw error;
+  }
+
+  const assetNames = new Set(
+    [...previousHtml.matchAll(/(?:src|href)="\.\/assets\/([^"]+)"/g)].map(
+      (match) => basename(match[1]!),
+    ),
+  );
+  for (const assetName of assetNames) {
+    await rm(join(outputPath, "assets", assetName), { force: true });
+  }
 }
 
 async function main(): Promise<void> {
