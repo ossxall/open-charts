@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { ChartEngine } from "../../core/ChartEngine";
-import type { ChartEvent } from "../../core/types";
+import type { ChartEvent, SeriesDefinition } from "../../core/types";
 import { ChartGenerator } from "../core/ChartGenerator";
 import { ChartClient } from "./ChartClient";
 
@@ -64,6 +64,161 @@ test("mount creates a chart engine and loads its initial series data", () => {
   expect(seriesAt(engine, "series").data).toEqual([
     { time: 100, open: 9, high: 12, low: 8, close: 10, volume: 12 },
   ]);
+});
+
+test("mount accepts band, OHLC bar, and custom drawing series", () => {
+  const client = new ChartClient();
+  const container = createFakeContainer();
+  const generator = new ChartGenerator();
+  generator
+    .createChart({ id: "features", timeline: [100, 200] })
+    .band([12, 14], [8, 9], { id: "band" })
+    .bars(
+      [
+        { time: 100, open: 10, high: 12, low: 9, close: 11, volume: 5 },
+        { time: 200, open: 11, high: 14, low: 10, close: 13, volume: 7 },
+      ],
+      { id: "bars" },
+    )
+    .custom([null, null], { id: "drawings", layer: "background" }, (context) => {
+      context.timeRange({ startTime: 100, endTime: 200, color: "blue" });
+      context.rectangle({
+        startTime: 100,
+        endTime: 200,
+        topValue: 12,
+        bottomValue: 10,
+      });
+    });
+
+  client.mount(
+    container as unknown as HTMLElement,
+    generator.build(),
+  );
+
+  const engine = engineAt(0);
+  expect(engine.api.addSeries).toHaveBeenCalledTimes(3);
+  expect(seriesAt(engine, "band").data).toEqual([
+    { time: 100, upper: 12, lower: 8 },
+    { time: 200, upper: 14, lower: 9 },
+  ]);
+  expect(seriesAt(engine, "bars").data).toEqual([
+    { time: 100, open: 10, high: 12, low: 9, close: 11, volume: 5 },
+    { time: 200, open: 11, high: 14, low: 10, close: 13, volume: 7 },
+  ]);
+  expect(seriesAt(engine, "drawings").data).toEqual([
+    { time: 100, value: null },
+    { time: 200, value: null },
+  ]);
+});
+
+test("renders filled bands, OHLC ticks, and custom shaded regions", () => {
+  const client = new ChartClient();
+  const container = createFakeContainer();
+  const generator = new ChartGenerator();
+  generator
+    .createChart({ id: "rendering", timeline: [100, 200, 300] })
+    .band([12, 14, 13], [8, 9, 10], { id: "band" })
+    .bars(
+      [
+        { time: 100, open: 10, high: 12, low: 9, close: 11, volume: 5 },
+        { time: 200, open: 11, high: 14, low: 10, close: 13, volume: 7 },
+        { time: 300, open: 13, high: 14, low: 12, close: 12, volume: 6 },
+      ],
+      { id: "bars" },
+    )
+    .custom([null, null, null], { id: "drawings" }, (context) => {
+      context.line(
+        [
+          { time: 100, value: 10 },
+          { time: 200, value: 12 },
+        ],
+        { extend: "right" },
+      );
+      context.rectangle({
+        startTime: 100,
+        endTime: 300,
+        topValue: 12,
+        bottomValue: 9,
+      });
+      context.timeRange({
+        startTime: 100,
+        endTime: 300,
+        color: "blue",
+      });
+    });
+
+  client.mount(
+    container as unknown as HTMLElement,
+    generator.build(),
+  );
+  const engine = engineAt(0);
+  engine.viewEnd = 3;
+  const pane = { w: 100, h: 100 } as never;
+  const bandContext = createFakeCanvasContext();
+
+  const band = engine.definitions.get("band") as SeriesDefinition<
+    { time: number; upper: number | null; lower: number | null },
+    { time: number; upper: number | null; lower: number | null },
+    Record<string, never>
+  >;
+  const bandData = seriesAt(engine, "band").data as {
+    time: number;
+    upper: number | null;
+    lower: number | null;
+  }[];
+  band.render(
+    bandContext,
+    pane,
+    engine,
+    bandData,
+    bandData,
+    {},
+    0,
+    20,
+  );
+  expect(bandContext.fill).toHaveBeenCalledTimes(2);
+
+  const barsContext = createFakeCanvasContext();
+  const bars = engine.definitions.get("bars") as SeriesDefinition<
+    { time: number; open: number; high: number; low: number; close: number; volume: number },
+    { time: number; open: number; high: number; low: number; close: number; volume: number },
+    Record<string, never>
+  >;
+  const barsData = seriesAt(engine, "bars").data as {
+    time: number;
+    open: number;
+    high: number;
+    low: number;
+    close: number;
+    volume: number;
+  }[];
+  bars.render(barsContext, pane, engine, barsData, barsData, {}, 0, 20);
+  expect(barsContext.moveTo).toHaveBeenCalledTimes(9);
+  expect(barsContext.lineTo).toHaveBeenCalledTimes(9);
+
+  const customContext = createFakeCanvasContext();
+  const custom = engine.definitions.get("drawings") as SeriesDefinition<
+    { time: number; value: number | null },
+    { time: number; value: number | null },
+    Record<string, never>
+  >;
+  const customData = seriesAt(engine, "drawings").data as {
+    time: number;
+    value: number | null;
+  }[];
+  const customValues = custom.compute(customData, {});
+  custom.render(
+    customContext,
+    pane,
+    engine,
+    customData,
+    customValues,
+    {},
+    0,
+    20,
+  );
+  expect(customContext.fillRect).toHaveBeenCalledTimes(2);
+  expect(customContext.strokeRect).toHaveBeenCalledOnce();
 });
 
 test("forwards chart engine events without logging and unsubscribes when destroyed", () => {
@@ -158,10 +313,15 @@ function createFakeEngine() {
   });
   const engine = {
     _series: new Map<string, FakeSeries>(),
+    definitions: new Map<string, unknown>(),
     _primarySeriesId: null as string | null,
     viewStart: 0,
     viewEnd: 1,
     barWidth: 8,
+    utils: {
+      xOf: vi.fn((index: number) => index * 10 + 10),
+      yOf: vi.fn((value: number) => 100 - value * 5),
+    },
     priceViewport: { auto: true, min: 0, max: 1 },
     timeScale: {
       scrollToRealTime: vi.fn(),
@@ -191,6 +351,7 @@ function createFakeEngine() {
   };
 
   engine.api.addSeries.mockImplementation((definition: { id: string }) => {
+    engine.definitions.set(definition.id, definition);
     const series: FakeSeries = {
       data: [],
       setData(data) {
@@ -207,6 +368,27 @@ function createFakeEngine() {
   );
 
   return engine as unknown as ChartEngine & typeof engine;
+}
+
+function createFakeCanvasContext() {
+  return {
+    globalAlpha: 1,
+    fillStyle: "",
+    strokeStyle: "",
+    lineWidth: 1,
+    lineCap: "butt",
+    lineJoin: "miter",
+    save: vi.fn(),
+    restore: vi.fn(),
+    beginPath: vi.fn(),
+    moveTo: vi.fn(),
+    lineTo: vi.fn(),
+    closePath: vi.fn(),
+    fill: vi.fn(),
+    stroke: vi.fn(),
+    fillRect: vi.fn(),
+    strokeRect: vi.fn(),
+  } as unknown as CanvasRenderingContext2D;
 }
 
 function createFakeHost(hostList: FakeHost[]): FakeHost {

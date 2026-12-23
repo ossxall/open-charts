@@ -20,8 +20,18 @@ export interface CandleOptions {
   layer?: "background" | "foreground";
 }
 
+export type BarOptions = CandleOptions;
+
 export interface CandleSeriesSnapshot extends SnapshotSeriesBase {
   type: "candles";
+  bullColor: string;
+  bearColor: string;
+  data: readonly OHLCV[];
+  visual?: PrimitiveVisualSnapshot;
+}
+
+export interface BarSeriesSnapshot extends SnapshotSeriesBase {
+  type: "bars";
   bullColor: string;
   bearColor: string;
   data: readonly OHLCV[];

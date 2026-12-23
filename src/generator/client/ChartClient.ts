@@ -7,8 +7,12 @@ import type {
 } from "../../core/types";
 import { createIndicatorSeries } from "../../indicator/createIndicatorSeries";
 import type {
+  BandPoint,
+  BandSeriesSnapshot,
+  BarSeriesSnapshot,
   CandleSeriesSnapshot,
   ChartDocument,
+  CustomDrawCommand,
   CustomLineCommand,
   CustomSeriesSnapshot,
   PrimitiveVisualAnnotation,
@@ -52,7 +56,7 @@ interface MountedChart {
   engine: ChartEngine;
   unsubscribe: () => void;
   structure: string;
-  customCommands: Map<string, { current: readonly CustomLineCommand[] }>;
+  customCommands: Map<string, { current: readonly CustomDrawCommand[] }>;
   visuals: Map<string, VisualState>;
 }
 
@@ -165,7 +169,7 @@ export class ChartClient {
 
     const customCommands = new Map<
       string,
-      { current: readonly CustomLineCommand[] }
+      { current: readonly CustomDrawCommand[] }
     >();
     const visuals = new Map<string, VisualState>();
     const instances = snapshot.series.map((series) => ({
@@ -228,8 +232,10 @@ function chartStructure(snapshot: ChartDocument["charts"][number]): string {
       label: series.label,
       color: series.color,
       layer: series.layer,
-      ...(series.type === "candles"
+      ...(series.type === "candles" || series.type === "bars"
         ? { bullColor: series.bullColor, bearColor: series.bearColor }
+        : series.type === "band"
+        ? { fillOpacity: series.fillOpacity }
         : {
             priceTagColor: series.priceTagColor,
             ...(series.type === "custom"
@@ -287,7 +293,7 @@ function restoreViewState(engine: ChartEngine, state: ViewState): void {
 
 function createDefinition(
   series: SeriesSnapshot,
-  customCommands: Map<string, { current: readonly CustomLineCommand[] }>,
+  customCommands: Map<string, { current: readonly CustomDrawCommand[] }>,
   visuals: Map<string, VisualState>,
 ) {
   const visualState = createVisualState(series.visual ?? EMPTY_VISUAL);
@@ -295,7 +301,11 @@ function createDefinition(
 
   switch (series.type) {
     case "candles":
-      return createCandleDefinition(series, visualState);
+      return createOhlcDefinition(series, visualState);
+    case "bars":
+      return createOhlcDefinition(series, visualState);
+    case "band":
+      return createBandDefinition(series);
     case "custom":
       {
         const commandState = { current: series.commands };
@@ -329,6 +339,124 @@ function createDefinition(
         visualState,
       );
   }
+}
+
+function createBandDefinition(
+  snapshot: BandSeriesSnapshot,
+): SeriesDefinition<BandPoint, BandPoint, EmptyParams> {
+  return {
+    id: snapshot.id,
+    label: snapshot.label,
+    color: snapshot.color,
+    layer: snapshot.layer,
+    priceTagColor: snapshot.color,
+    params: {},
+
+    compute(data) {
+      return [...data];
+    },
+
+    render(
+      ctx,
+      pane,
+      engine,
+      _data,
+      values,
+      _params,
+      priceMin,
+      priceMax,
+    ) {
+      const start = Math.max(0, Math.floor(engine.viewStart));
+      const end = Math.min(values.length, Math.ceil(engine.viewEnd));
+      if (end - start < 2) return;
+
+      ctx.save();
+      ctx.globalAlpha = snapshot.fillOpacity;
+      ctx.fillStyle = snapshot.color;
+      for (let index = start; index < end - 1; index += 1) {
+        const upper = values[index];
+        const lower = values[index + 1];
+        if (
+          !upper ||
+          !lower ||
+          !isFiniteValue(upper.upper) ||
+          !isFiniteValue(upper.lower) ||
+          !isFiniteValue(lower.upper) ||
+          !isFiniteValue(lower.lower)
+        ) {
+          continue;
+        }
+
+        const x1 = engine.utils.xOf(index);
+        const x2 = engine.utils.xOf(index + 1);
+        ctx.beginPath();
+        ctx.moveTo(
+          x1,
+          engine.utils.yOf(upper.upper, pane, priceMin, priceMax),
+        );
+        ctx.lineTo(
+          x2,
+          engine.utils.yOf(lower.upper, pane, priceMin, priceMax),
+        );
+        ctx.lineTo(
+          x2,
+          engine.utils.yOf(lower.lower, pane, priceMin, priceMax),
+        );
+        ctx.lineTo(
+          x1,
+          engine.utils.yOf(upper.lower, pane, priceMin, priceMax),
+        );
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    },
+
+    tooltipRow(values, index) {
+      const point = values[index];
+      if (!point || !isFiniteValue(point.upper) || !isFiniteValue(point.lower)) {
+        return null;
+      }
+      return {
+        label: snapshot.label,
+        value: `${formatBandValue(point.upper)} – ${formatBandValue(point.lower)}`,
+        color: snapshot.color,
+      };
+    },
+
+    priceTags() {
+      return [];
+    },
+
+    valueRange(_data, values, start, end) {
+      let lo = Infinity;
+      let hi = -Infinity;
+      for (let index = start; index < end; index += 1) {
+        const point = values[index];
+        if (!point) continue;
+        for (const value of [point.upper, point.lower]) {
+          if (!isFiniteValue(value)) continue;
+          lo = Math.min(lo, value);
+          hi = Math.max(hi, value);
+        }
+      }
+      return Number.isFinite(lo) && Number.isFinite(hi) ? { lo, hi } : null;
+    },
+
+    legend(_data, values, index) {
+      const point = values[index];
+      if (!point || !isFiniteValue(point.upper) || !isFiniteValue(point.lower)) {
+        return [];
+      }
+      return [
+        {
+          label: snapshot.label,
+          value: `${formatBandValue(point.upper)} – ${formatBandValue(point.lower)}`,
+          color: snapshot.color,
+        },
+      ];
+    },
+  };
 }
 
 function seriesData(series: SeriesSnapshot): readonly unknown[] {
@@ -370,8 +498,8 @@ function createPointColorMap(
   return new Map(snapshot.pointColors.map(({ time, color }) => [time, color]));
 }
 
-function createCandleDefinition(
-  snapshot: CandleSeriesSnapshot,
+function createOhlcDefinition(
+  snapshot: CandleSeriesSnapshot | BarSeriesSnapshot,
   visualState: VisualState,
 ): SeriesDefinition<CandlePoint, CandlePoint, EmptyParams> {
   let timeToIndex: ReadonlyMap<number, number> = new Map();
@@ -427,6 +555,14 @@ function createCandleDefinition(
         ctx.beginPath();
         ctx.moveTo(x + 0.5, highY);
         ctx.lineTo(x + 0.5, lowY);
+        if (snapshot.type === "bars") {
+          ctx.moveTo(x - bodyWidth / 2, openY);
+          ctx.lineTo(x + 0.5, openY);
+          ctx.moveTo(x + 0.5, closeY);
+          ctx.lineTo(x + bodyWidth / 2, closeY);
+          ctx.stroke();
+          continue;
+        }
         ctx.stroke();
 
         const top = Math.min(openY, closeY);
@@ -563,7 +699,7 @@ function withVisualAnnotations(
 
 function createCustomDefinition(
   snapshot: CustomSeriesSnapshot,
-  commandState: { current: readonly CustomLineCommand[] },
+  commandState: { current: readonly CustomDrawCommand[] },
   visualState: VisualState,
 ): SeriesDefinition<ValuePoint, ValuePoint, EmptyParams> {
   let timeToIndex: ReadonlyMap<number, number> = new Map();
@@ -597,18 +733,32 @@ function createCustomDefinition(
       );
 
       for (const command of commandState.current) {
-        drawCustomLine(
-          ctx,
-          pane,
-          engine,
-          command,
-          timeToIndex,
-          start,
-          end,
-          priceMin,
-          priceMax,
-          visualState.pointColorsByTime,
-        );
+        if (command.type === "line") {
+          drawCustomLine(
+            ctx,
+            pane,
+            engine,
+            command,
+            timeToIndex,
+            start,
+            end,
+            priceMin,
+            priceMax,
+            visualState.pointColorsByTime,
+          );
+        } else if (command.type === "rectangle") {
+          drawCustomRectangle(
+            ctx,
+            pane,
+            engine,
+            command,
+            values,
+            priceMin,
+            priceMax,
+          );
+        } else {
+          drawCustomTimeRange(ctx, pane, engine, command, values);
+        }
       }
       drawPrimitiveAnnotations(
         ctx,
@@ -658,11 +808,16 @@ function createCustomDefinition(
         hi = Math.max(hi, value);
       }
       for (const command of commandState.current) {
-        for (const point of command.points) {
-          if (point) {
-            lo = Math.min(lo, point.value);
-            hi = Math.max(hi, point.value);
+        if (command.type === "line") {
+          for (const point of command.points) {
+            if (point) {
+              lo = Math.min(lo, point.value);
+              hi = Math.max(hi, point.value);
+            }
           }
+        } else if (command.type === "rectangle") {
+          lo = Math.min(lo, command.bottomValue);
+          hi = Math.max(hi, command.topValue);
         }
       }
       return Number.isFinite(lo) && Number.isFinite(hi) ? { lo, hi } : null;
@@ -700,6 +855,56 @@ function drawCustomLine(
   ctx.lineCap = "round";
 
   const visibleEnd = end - 1;
+  if (command.extend && command.points.length === 2) {
+    const [first, second] = command.points;
+    const firstIndex = first ? timeToIndex.get(first.time) : undefined;
+    const secondIndex = second ? timeToIndex.get(second.time) : undefined;
+    if (
+      first &&
+      second &&
+      firstIndex !== undefined &&
+      secondIndex !== undefined &&
+      firstIndex !== secondIndex &&
+      visibleEnd >= start
+    ) {
+      const left = firstIndex < secondIndex
+        ? { index: firstIndex, value: first.value, time: first.time }
+        : { index: secondIndex, value: second.value, time: second.time };
+      const right = firstIndex < secondIndex
+        ? { index: secondIndex, value: second.value, time: second.time }
+        : { index: firstIndex, value: first.value, time: first.time };
+      const slope = (right.value - left.value) / (right.index - left.index);
+      const extendLeft = command.extend === "left" || command.extend === "both";
+      const extendRight = command.extend === "right" || command.extend === "both";
+      const fromIndex = extendLeft ? start : left.index;
+      const toIndex = extendRight ? visibleEnd : right.index;
+      const from = {
+        index: fromIndex,
+        value: left.value + slope * (fromIndex - left.index),
+      };
+      const to = {
+        index: toIndex,
+        value: left.value + slope * (toIndex - left.index),
+      };
+      const clipped = clipLineSegment(from, to, start, visibleEnd);
+      if (clipped) {
+        ctx.strokeStyle = pointColors.get(left.time) ?? command.color;
+        ctx.beginPath();
+        ctx.moveTo(
+          engine.utils.xOf(clipped.startIndex),
+          engine.utils.yOf(clipped.startValue, pane, priceMin, priceMax),
+        );
+        ctx.lineTo(
+          engine.utils.xOf(clipped.endIndex),
+          engine.utils.yOf(clipped.endValue, pane, priceMin, priceMax),
+        );
+        ctx.stroke();
+      }
+      ctx.restore();
+      return;
+    }
+  }
+
   let previous: { index: number; value: number; time: number } | null = null;
   for (const point of command.points) {
     const index = point ? timeToIndex.get(point.time) : undefined;
@@ -733,6 +938,105 @@ function drawCustomLine(
   }
 
   ctx.restore();
+}
+
+function drawCustomRectangle(
+  ctx: CanvasRenderingContext2D,
+  pane: MainPane,
+  engine: ChartEngine,
+  command: Extract<CustomDrawCommand, { type: "rectangle" }>,
+  values: readonly ValuePoint[],
+  priceMin: number,
+  priceMax: number,
+): void {
+  const startIndex = timeToLogicalIndex(command.startTime, values);
+  const endIndex = timeToLogicalIndex(command.endTime, values);
+  if (startIndex === undefined || endIndex === undefined) return;
+
+  const x1 = engine.utils.xOf(startIndex);
+  const x2 = engine.utils.xOf(endIndex);
+  const left = Math.max(0, Math.min(x1, x2));
+  const right = Math.min(pane.w, Math.max(x1, x2));
+  if (right <= left) return;
+
+  const y1 = engine.utils.yOf(command.topValue, pane, priceMin, priceMax);
+  const y2 = engine.utils.yOf(command.bottomValue, pane, priceMin, priceMax);
+  const top = Math.min(y1, y2);
+  const bottom = Math.max(y1, y2);
+
+  ctx.save();
+  ctx.globalAlpha = command.fillOpacity;
+  ctx.fillStyle = command.color;
+  ctx.fillRect(left, top, right - left, bottom - top);
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = command.color;
+  ctx.lineWidth = command.lineWidth;
+  ctx.strokeRect(left, top, right - left, bottom - top);
+  ctx.restore();
+}
+
+function drawCustomTimeRange(
+  ctx: CanvasRenderingContext2D,
+  pane: MainPane,
+  engine: ChartEngine,
+  command: Extract<CustomDrawCommand, { type: "timeRange" }>,
+  values: readonly ValuePoint[],
+): void {
+  const startIndex = timeToLogicalIndex(command.startTime, values);
+  const endIndex = timeToLogicalIndex(command.endTime, values);
+  if (startIndex === undefined || endIndex === undefined) return;
+
+  const x1 = engine.utils.xOf(startIndex);
+  const x2 = engine.utils.xOf(endIndex);
+  const left = Math.max(0, Math.min(x1, x2));
+  const right = Math.min(pane.w, Math.max(x1, x2));
+  if (right <= left) return;
+
+  ctx.save();
+  ctx.globalAlpha = command.opacity;
+  ctx.fillStyle = command.color;
+  ctx.fillRect(left, 0, right - left, pane.h);
+  ctx.restore();
+}
+
+function timeToLogicalIndex(
+  time: number,
+  values: readonly { time: number }[],
+): number | undefined {
+  if (values.length === 0 || !Number.isFinite(time)) return undefined;
+  if (values.length === 1) return 0;
+
+  let low = 0;
+  let high = values.length;
+  while (low < high) {
+    const middle = low + Math.floor((high - low) / 2);
+    if (values[middle]!.time < time) low = middle + 1;
+    else high = middle;
+  }
+
+  if (low < values.length && values[low]!.time === time) return low;
+
+  const leftIndex = Math.max(0, low - 1);
+  const rightIndex = Math.min(values.length - 1, low);
+  const leftTime = values[leftIndex]!.time;
+  const rightTime = values[rightIndex]!.time;
+  if (leftIndex === rightIndex) {
+    const previousIndex = Math.max(0, leftIndex - 1);
+    const nextIndex = Math.min(values.length - 1, rightIndex + 1);
+    const interval =
+      values[nextIndex]!.time - values[previousIndex]!.time;
+    if (interval <= 0) return leftIndex;
+    return leftIndex + (time - leftTime) / (interval / (nextIndex - previousIndex));
+  }
+  return leftIndex + (time - leftTime) / (rightTime - leftTime);
+}
+
+function isFiniteValue(value: number | null): value is number {
+  return typeof value === "number" && Number.isFinite(value);
+}
+
+function formatBandValue(value: number): string {
+  return Number(value.toPrecision(8)).toString();
 }
 
 function drawPrimitiveAnnotations(

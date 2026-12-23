@@ -35,12 +35,12 @@ test("build rejects series that do not match the chart timeline", () => {
   expect(() => generator.build()).toThrow(/expected 2 for its timeline/);
 });
 
-test("build requires an explicit timeline for charts without candles", () => {
+test("build requires an explicit timeline for charts without OHLC data", () => {
   const generator = new ChartGenerator();
   generator.createChart().line([1, 2]);
 
   expect(() => generator.build()).toThrow(
-    /Charts without candles require an explicit timeline/,
+    /Charts without OHLC data require an explicit timeline/,
   );
 });
 
@@ -83,6 +83,121 @@ test("serializes custom drawing commands in time/value coordinates", () => {
       },
     ],
   });
+});
+
+test("serializes bands and converts non-finite boundary values to gaps", () => {
+  const upper = [12, Number.NaN, 15];
+  const lower = [8, 9, 10];
+  const generator = new ChartGenerator();
+  generator
+    .createChart({ timeline: [100, 200, 300] })
+    .band(upper, lower, {
+      id: "bollinger",
+      color: "purple",
+      fillOpacity: 0.35,
+    });
+
+  expect(generator.build().charts[0]?.series[0]).toMatchObject({
+    type: "band",
+    id: "bollinger",
+    color: "purple",
+    fillOpacity: 0.35,
+    data: [
+      { time: 100, upper: 12, lower: 8 },
+      { time: 200, upper: null, lower: 9 },
+      { time: 300, upper: 15, lower: 10 },
+    ],
+  });
+  expect(upper[1]).toBeNaN();
+});
+
+test("OHLC bars can overlay candles on the same timeline", () => {
+  const candles = [
+    { time: 100, open: 10, high: 12, low: 9, close: 11, volume: 5 },
+  ];
+  const bars = [
+    { time: 100, open: 20, high: 23, low: 19, close: 22, volume: 7 },
+  ];
+  const generator = new ChartGenerator();
+  generator
+    .createChart()
+    .candles(candles, { id: "candles" })
+    .bars(bars, { id: "other-symbol", bullColor: "blue" });
+
+  expect(generator.build().charts[0]?.series.map((series) => series.type)).toEqual([
+    "candles",
+    "bars",
+  ]);
+});
+
+test("serializes extended lines, filled rectangles, and full-height time ranges", () => {
+  const generator = new ChartGenerator();
+  generator.createChart({ timeline: [100, 200, 300] }).custom(
+    [null, null, null],
+    { id: "drawings", layer: "background" },
+    (context) => {
+      context.line(
+        [
+          { time: 100, value: 10 },
+          { time: 200, value: 12 },
+        ],
+        { extend: "right" },
+      );
+      context.rectangle({
+        startTime: 100,
+        endTime: 200,
+        topValue: 12,
+        bottomValue: 10,
+        color: "#123456",
+        fillOpacity: 0.25,
+      });
+      context.timeRange({
+        startTime: 125,
+        endTime: 275,
+        color: "#abcdef",
+        opacity: 0.1,
+      });
+    },
+  );
+
+  expect(generator.build().charts[0]?.series[0]).toMatchObject({
+    type: "custom",
+    commands: [
+      { type: "line", extend: "right" },
+      {
+        type: "rectangle",
+        startTime: 100,
+        endTime: 200,
+        topValue: 12,
+        bottomValue: 10,
+        fillOpacity: 0.25,
+      },
+      {
+        type: "timeRange",
+        startTime: 125,
+        endTime: 275,
+        opacity: 0.1,
+      },
+    ],
+  });
+});
+
+test("rejects malformed band and custom drawing options", () => {
+  const shortBand = new ChartGenerator();
+  shortBand
+    .createChart({ timeline: [100, 200] })
+    .band([10], [5, 6], { id: "short-band" });
+  expect(() => shortBand.build()).toThrow(/upper and lower values matching/);
+
+  const invalidRange = new ChartGenerator();
+  invalidRange.createChart({ timeline: [100, 200] }).custom(
+    [null, null],
+    { id: "invalid-range" },
+    (context) => {
+      context.timeRange({ startTime: 200, endTime: 100 });
+    },
+  );
+  expect(() => invalidRange.build()).toThrow(/startTime before endTime/);
 });
 
 test("serializes point colors and annotations from a histogram visual callback", () => {

@@ -23,6 +23,12 @@ const bars = createOHLCV(1_000);
 const closes = bars.map((bar) => bar.close);
 const times = bars.map((bar) => bar.time);
 const centeredCloses = closes.map((close) => close - closes[0]!);
+const bandUpper = closes.map(
+  (close, index) => close + 0.75 + Math.sin(index / 18) * 0.2,
+);
+const bandLower = closes.map(
+  (close, index) => close - 0.75 - Math.sin(index / 18) * 0.2,
+);
 const changes: ScalarValue[] = closes.map((close, index) =>
   index === 0 ? null : close - closes[index - 1]!,
 );
@@ -35,6 +41,19 @@ const examples: readonly PrimitiveExample[] = [
     add: (chart, data) => {
       chart.candles(data, {
         id: "candles",
+        label: "OHLC",
+        bullColor: "#26a69a",
+        bearColor: "#ef5350",
+      });
+    },
+  },
+  {
+    name: "bars",
+    title: "OHLC Bars",
+    expectedType: "bars",
+    add: (chart, data) => {
+      chart.bars(data, {
+        id: "bars",
         label: "OHLC",
         bullColor: "#26a69a",
         bearColor: "#ef5350",
@@ -96,6 +115,19 @@ const examples: readonly PrimitiveExample[] = [
     },
   },
   {
+    name: "band",
+    title: "Band",
+    expectedType: "band",
+    add: (chart) => {
+      chart.band(bandUpper, bandLower, {
+        id: "band",
+        label: "Price envelope",
+        color: "#7e57c2",
+        fillOpacity: 0.2,
+      });
+    },
+  },
+  {
     name: "histogram",
     title: "Histogram",
     expectedType: "histogram",
@@ -143,6 +175,42 @@ const examples: readonly PrimitiveExample[] = [
           lineWidth: 2,
         },
         (context) => {
+          const shadeStart = context.times[400];
+          const shadeEnd = context.times[520];
+          const boxStart = context.times[560];
+          const boxEnd = context.times[700];
+          const rayStart = context.times[300];
+          const rayEnd = context.times[380];
+          if (
+            shadeStart !== undefined &&
+            shadeEnd !== undefined &&
+            boxStart !== undefined &&
+            boxEnd !== undefined &&
+            rayStart !== undefined &&
+            rayEnd !== undefined
+          ) {
+            context.timeRange({
+              startTime: shadeStart,
+              endTime: shadeEnd,
+              color: "#ffb74d",
+              opacity: 0.12,
+            });
+            context.rectangle({
+              startTime: boxStart,
+              endTime: boxEnd,
+              topValue: 1.2,
+              bottomValue: -0.8,
+              color: "#26a69a",
+              fillOpacity: 0.16,
+            });
+            context.line(
+              [
+                { time: rayStart, value: 0.5 },
+                { time: rayEnd, value: 0.9 },
+              ],
+              { color: "#ffee58", lineWidth: 2, extend: "right" },
+            );
+          }
           context.line(
             context.data.map((value, index) =>
               value === null

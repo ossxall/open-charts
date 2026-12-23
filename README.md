@@ -57,14 +57,16 @@ client.mount(document.querySelector<HTMLElement>("#chart")!, chartDocument);
 A generator can build multiple charts, each with its own timeline and price scale. Supported series are:
 
 - `candles`
+- `bars` (OHLC bars)
 - `line`
 - `step`
 - `dots`
 - `area`
 - `histogram`
+- `band` (filled area between upper and lower values)
 - `custom`
 
-All scalar series in a chart must have the same number of values as its timeline. Supply a strictly increasing Unix-seconds `timeline` in `createChart()` when the chart has no candle series; otherwise candle timestamps provide the timeline. Scalar values can be numbers or `null`; non-finite numeric values are serialized as gaps.
+All scalar series in a chart must have the same number of values as its timeline. Supply a strictly increasing Unix-seconds `timeline` in `createChart()` when the chart has no OHLC series; otherwise OHLC timestamps provide the timeline. Scalar values can be numbers or `null`; non-finite numeric values are serialized as gaps.
 
 ```ts
 const chart = generator.createChart({
@@ -78,9 +80,15 @@ chart.histogram([-0.5, 1.2], {
   negativeColor: "#ef5350",
   baseValue: 0,
 });
+
+chart.band(upperValues, lowerValues, {
+  id: "bollinger-band",
+  color: "#8b5cf6",
+  fillOpacity: 0.18,
+});
 ```
 
-Use a separate chart when a series needs an independent price scale. `background` and `foreground` series layers set drawing order within a chart; they do not create additional panes.
+Use `.bars(ohlcData)` to render OHLC bars instead of candle bodies. Bars can be overlaid with a candle series when their timestamps align. Use a separate chart when a series needs an independent price scale. `background` and `foreground` series layers set drawing order within a chart; they do not create additional panes.
 
 ## Visual callbacks and custom drawing
 
@@ -101,7 +109,26 @@ chart.histogram(values, { id: "signals", color: "#60a5fa" }, (context) => {
 });
 ```
 
-The `custom()` primitive accepts a drawing callback with `line()` commands in chart time/value coordinates. Keep callbacks deterministic and free of side effects because they run when a snapshot is built.
+The `custom()` primitive accepts drawing commands in chart time/value coordinates. `line()` supports optional left/right extension, `rectangle()` draws a filled price region, and `timeRange()` shades an interval across the pane without affecting its price scale. Put background shading on the `background` layer. Rectangle bounds are included in automatic price scaling. Keep callbacks deterministic and free of side effects because they run when a snapshot is built.
+
+```ts
+chart.custom([null, null], { id: "zones", layer: "background" }, (context) => {
+  context.timeRange({
+    startTime: sessionStart,
+    endTime: sessionEnd,
+    color: "#f59e0b",
+    opacity: 0.12,
+  });
+  context.rectangle({
+    startTime: zoneStart,
+    endTime: zoneEnd,
+    topValue: 105,
+    bottomValue: 102,
+    color: "#22c55e",
+    fillOpacity: 0.2,
+  });
+});
+```
 
 ## Legacy engine API
 

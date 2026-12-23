@@ -2,6 +2,11 @@ import {
   createAreaPrimitive,
   DEFAULT_AREA_COLOR,
 } from "../primitives/area";
+import type {
+  BandOptions,
+  BandPoint,
+  BandSeriesSnapshot,
+} from "../primitives/band/types";
 import {
   createCandlePrimitive,
   DEFAULT_BEAR_COLOR,
@@ -27,6 +32,7 @@ import {
   assertSameTimeline,
   validateTimeline,
 } from "../primitives/shared/timeline";
+import { cloneScalarValues } from "../primitives/shared/cloneScalarValues";
 import {
   createStepPrimitive,
   DEFAULT_STEP_COLOR,
@@ -48,26 +54,44 @@ import type {
   PrimitivePointColor,
 } from "../primitives/shared/types";
 import type {
+  BarOptions,
+  BarSeriesSnapshot,
   CandleOptions,
   CandleSeriesSnapshot,
   OHLCV,
 } from "../primitives/candles/types";
 import type {
+  CustomDrawCommand,
   CustomDrawContext,
   CustomDrawPoint,
-  CustomLineCommand,
+  CustomRectangleCommand,
+  CustomRectangleOptions,
+  CustomTimeRangeCommand,
+  CustomTimeRangeOptions,
   CustomSeriesSnapshot,
 } from "../primitives/custom/types";
 
 export type {
+  BandOptions,
+  BandPoint,
+  BandSeriesSnapshot,
+} from "../primitives/band/types";
+export type {
+  BarOptions,
+  BarSeriesSnapshot,
   CandleOptions,
   CandleSeriesSnapshot,
   OHLCV,
 } from "../primitives/candles/types";
 export type {
+  CustomDrawCommand,
   CustomDrawContext,
   CustomDrawPoint,
   CustomLineCommand,
+  CustomRectangleCommand,
+  CustomRectangleOptions,
+  CustomTimeRangeCommand,
+  CustomTimeRangeOptions,
   CustomSeriesSnapshot,
 } from "../primitives/custom/types";
 export type {
@@ -96,6 +120,8 @@ export interface ChartGeneratorOptions {
 
 export type SeriesSnapshot =
   | CandleSeriesSnapshot
+  | BarSeriesSnapshot
+  | BandSeriesSnapshot
   | ValueSeriesSnapshot
   | CustomSeriesSnapshot;
 
@@ -112,10 +138,16 @@ export interface ChartDocument {
 
 type PendingSeries =
   | {
-      type: "candles";
+      type: "candles" | "bars";
       options: CandleOptions;
       data: readonly OHLCV[];
       visual?: (context: PrimitiveVisualContext<OHLCV>) => void;
+    }
+  | {
+      type: "band";
+      options: BandOptions;
+      upper: readonly ScalarValue[];
+      lower: readonly ScalarValue[];
     }
   | {
       type: PrimitiveKind | "custom";
@@ -180,6 +212,20 @@ export class ChartBuilder {
     return this;
   }
 
+  bars(
+    data: readonly OHLCV[],
+    options: BarOptions = {},
+    visual?: (context: PrimitiveVisualContext<OHLCV>) => void,
+  ): this {
+    this.pending.push({
+      type: "bars",
+      options: { ...options },
+      data: data.map((bar) => ({ ...bar })),
+      visual,
+    });
+    return this;
+  }
+
   line(
     data: readonly ScalarValue[],
     options: PrimitiveOptions = {},
@@ -225,6 +271,20 @@ export class ChartBuilder {
     return this;
   }
 
+  band(
+    upper: readonly ScalarValue[],
+    lower: readonly ScalarValue[],
+    options: BandOptions = {},
+  ): this {
+    this.pending.push({
+      type: "band",
+      options: { ...options },
+      upper: cloneScalarValues(upper),
+      lower: cloneScalarValues(lower),
+    });
+    return this;
+  }
+
   custom(
     data: readonly ScalarValue[],
     options: PrimitiveOptions,
@@ -235,20 +295,20 @@ export class ChartBuilder {
   }
 
   snapshot(): ChartSnapshot {
-    const candleSeries = this.pending.find(
-      (series): series is Extract<PendingSeries, { type: "candles" }> =>
-        series.type === "candles",
+    const ohlcSeries = this.pending.find(
+      (series): series is Extract<PendingSeries, { type: "candles" | "bars" }> =>
+        isOhlcSeries(series),
     );
     if (
       this.timeline === undefined &&
-      candleSeries === undefined &&
+      ohlcSeries === undefined &&
       this.pending.length > 0
     ) {
-      throw new Error("Charts without candles require an explicit timeline");
+      throw new Error("Charts without OHLC data require an explicit timeline");
     }
     const inferredTimeline =
       this.timeline ??
-      candleSeries?.data.map((bar) => bar.time) ??
+      ohlcSeries?.data.map((bar) => bar.time) ??
       [];
     const times = validateTimeline(inferredTimeline);
     const ids = new Set<string>();
@@ -264,7 +324,7 @@ export class ChartBuilder {
       const label = options.label ?? id;
       const layer = options.layer ?? "foreground";
 
-      if (pending.type === "candles") {
+      if (isOhlcSeries(pending)) {
         const color = pending.options.bullColor ?? DEFAULT_BULL_COLOR;
         assertSameTimeline(
           pending.data.map((bar) => bar.time),
@@ -272,7 +332,7 @@ export class ChartBuilder {
           id,
         );
         return {
-          type: "candles",
+          type: pending.type,
           id,
           label,
           color,
@@ -281,6 +341,39 @@ export class ChartBuilder {
           bearColor: pending.options.bearColor ?? DEFAULT_BEAR_COLOR,
           data: pending.data.map((bar) => ({ ...bar })),
           ...buildVisualSnapshot(pending.data, times, color, pending.visual),
+        };
+      }
+
+      if (pending.type === "band") {
+        if (
+          pending.upper.length !== times.length ||
+          pending.lower.length !== times.length
+        ) {
+          throw new RangeError(
+            `Band series '${id}' must have upper and lower values matching its timeline length ${times.length}`,
+          );
+        }
+        const color = pending.options.color ?? DEFAULT_BAND_COLOR;
+        const fillOpacity = pending.options.fillOpacity ?? 0.2;
+        if (
+          !Number.isFinite(fillOpacity) ||
+          fillOpacity < 0 ||
+          fillOpacity > 1
+        ) {
+          throw new RangeError("Band fillOpacity must be between 0 and 1");
+        }
+        return {
+          type: "band",
+          id,
+          label,
+          color,
+          layer,
+          fillOpacity,
+          data: times.map((time, pointIndex) => ({
+            time,
+            upper: pending.upper[pointIndex]!,
+            lower: pending.lower[pointIndex]!,
+          })),
         };
       }
 
@@ -297,7 +390,7 @@ export class ChartBuilder {
       }));
 
       if (pending.type === "custom") {
-        const commands: CustomLineCommand[] = [];
+        const commands: CustomDrawCommand[] = [];
         const frozenValues = Object.freeze([...pending.data]);
         const frozenTimes = Object.freeze([...times]);
         const timeSet = new Set(times);
@@ -307,6 +400,16 @@ export class ChartBuilder {
             style.lineWidth ?? pending.options.lineWidth ?? 2;
           if (!Number.isFinite(lineWidth) || lineWidth < 0.5 || lineWidth > 8) {
             throw new RangeError("Custom lineWidth must be between 0.5 and 8");
+          }
+          if (
+            style.extend !== undefined &&
+            (points.length !== 2 ||
+              points.some((point) => point === null) ||
+              points[0]?.time === points[1]?.time)
+          ) {
+            throw new RangeError(
+              "Extended custom lines require two non-null points at distinct timestamps",
+            );
           }
           const pointCopies = points.map((point) => {
             if (point === null) return null;
@@ -326,11 +429,83 @@ export class ChartBuilder {
             points: pointCopies,
             color: style.color ?? color,
             lineWidth,
+            ...(style.extend === undefined ? {} : { extend: style.extend }),
+          });
+        };
+        const assertTimeRange = (startTime: number, endTime: number): void => {
+          if (
+            !Number.isFinite(startTime) ||
+            !Number.isFinite(endTime) ||
+            startTime >= endTime
+          ) {
+            throw new RangeError(
+              "Drawing time ranges must use finite timestamps with startTime before endTime",
+            );
+          }
+        };
+        const addRectangle: CustomDrawContext["rectangle"] = (rectangle) => {
+          assertTimeRange(rectangle.startTime, rectangle.endTime);
+          if (
+            !Number.isFinite(rectangle.topValue) ||
+            !Number.isFinite(rectangle.bottomValue) ||
+            rectangle.topValue < rectangle.bottomValue
+          ) {
+            throw new RangeError(
+              "Rectangle topValue and bottomValue must be finite, with topValue at or above bottomValue",
+            );
+          }
+          const fillOpacity = rectangle.fillOpacity ?? 0.2;
+          if (
+            !Number.isFinite(fillOpacity) ||
+            fillOpacity < 0 ||
+            fillOpacity > 1
+          ) {
+            throw new RangeError(
+              "Rectangle fillOpacity must be between 0 and 1",
+            );
+          }
+          const lineWidth = rectangle.lineWidth ?? 1;
+          if (!Number.isFinite(lineWidth) || lineWidth < 0.5 || lineWidth > 8) {
+            throw new RangeError(
+              "Rectangle lineWidth must be between 0.5 and 8",
+            );
+          }
+          commands.push({
+            type: "rectangle",
+            startTime: rectangle.startTime,
+            endTime: rectangle.endTime,
+            topValue: rectangle.topValue,
+            bottomValue: rectangle.bottomValue,
+            color:
+              rectangle.color === undefined
+                ? color
+                : validateVisualColor(rectangle.color),
+            fillOpacity,
+            lineWidth,
+          });
+        };
+        const addTimeRange: CustomDrawContext["timeRange"] = (range) => {
+          assertTimeRange(range.startTime, range.endTime);
+          const opacity = range.opacity ?? 0.12;
+          if (!Number.isFinite(opacity) || opacity < 0 || opacity > 1) {
+            throw new RangeError("Time-range opacity must be between 0 and 1");
+          }
+          commands.push({
+            type: "timeRange",
+            startTime: range.startTime,
+            endTime: range.endTime,
+            color:
+              range.color === undefined
+                ? color
+                : validateVisualColor(range.color),
+            opacity,
           });
         };
         const context: CustomDrawContext = Object.freeze({
           ...visual.context,
           line: addLine,
+          rectangle: addRectangle,
+          timeRange: addTimeRange,
         });
         pending.draw?.(context);
         return {
@@ -504,6 +679,7 @@ const VISUAL_MARKER_SHAPES = new Set<PrimitiveMarkerShape>([
   "arrowDown",
 ]);
 const MAX_VISUAL_LABEL_LENGTH = 128;
+const DEFAULT_BAND_COLOR = "#60a5fa";
 const VISUAL_COLOR_PATTERN =
   /^(#[0-9a-f]{3,4}|#[0-9a-f]{6}|#[0-9a-f]{8}|[a-z]{1,24})$/i;
 
@@ -523,7 +699,10 @@ function validateVisualColor(color: string): string {
 function defaultColor(type: PendingSeries["type"]): string {
   switch (type) {
     case "candles":
+    case "bars":
       return DEFAULT_BULL_COLOR;
+    case "band":
+      return DEFAULT_BAND_COLOR;
     case "histogram":
       return DEFAULT_HISTOGRAM_COLOR;
     case "custom":
@@ -537,5 +716,11 @@ function defaultColor(type: PendingSeries["type"]): string {
     case "step":
       return DEFAULT_STEP_COLOR;
   }
+}
+
+function isOhlcSeries(
+  series: PendingSeries,
+): series is Extract<PendingSeries, { type: "candles" | "bars" }> {
+  return series.type === "candles" || series.type === "bars";
 }
 
