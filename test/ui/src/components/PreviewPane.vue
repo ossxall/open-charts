@@ -18,7 +18,7 @@ function applyDocument(document: ChartDocument | null): void {
     if (!client) {
       client = new ChartClient()
       client.subscribe((event) => {
-        console.log('[PreviewPane] Chart event', event)
+        //console.log('[PreviewPane] Chart event', event)
       })
       client.mount(previewElement.value, document)
     } else {
