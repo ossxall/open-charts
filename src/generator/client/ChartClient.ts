@@ -508,6 +508,22 @@ function profileBounds(
       : { left: pane.w - width, right: pane.w };
   }
 
+  if (values.length === 1) {
+    const time = values[0]!.time;
+    if (
+      time < profile.placement.startTime ||
+      time > profile.placement.endTime
+    ) {
+      return null;
+    }
+
+    const center = engine.utils.xOf(0);
+    const halfWidth = Math.max(1, engine.barWidth) / 2;
+    const left = Math.max(0, center - halfWidth);
+    const right = Math.min(pane.w, center + halfWidth);
+    return right > left ? { left, right } : null;
+  }
+
   const startIndex = timeToLogicalIndex(profile.placement.startTime, values);
   const endIndex = timeToLogicalIndex(profile.placement.endTime, values);
   if (startIndex === undefined || endIndex === undefined) return null;
@@ -525,6 +541,16 @@ function profileOverlapsVisibleRange(
   end: number,
 ): boolean {
   if (profile.placement.type !== "range") return true;
+  if (timeline.length === 1) {
+    const time = timeline[0]!.time;
+    return (
+      time >= profile.placement.startTime &&
+      time <= profile.placement.endTime &&
+      start <= 0 &&
+      end > 0
+    );
+  }
+
   const profileStart = timeToLogicalIndex(profile.placement.startTime, timeline);
   const profileEnd = timeToLogicalIndex(profile.placement.endTime, timeline);
   return (

@@ -177,6 +177,55 @@ test("renders range volume profiles and signed delta profiles at the pane edge",
   });
 });
 
+test("renders only the range profile containing a one-point timeline", () => {
+  const client = new ChartClient();
+  const container = createFakeContainer();
+  const generator = new ChartGenerator();
+  generator.createChart({ id: "single-point-profile", timeline: [100] }).profile(
+    [
+      {
+        id: "contains-point",
+        placement: { type: "range", startTime: 90, endTime: 110 },
+        bins: [{ low: 9, high: 10, value: 5 }],
+      },
+      {
+        id: "outside-point",
+        placement: { type: "range", startTime: 110, endTime: 120 },
+        bins: [{ low: 1, high: 2, value: 10 }],
+      },
+    ],
+    { id: "profiles" },
+  );
+
+  client.mount(container as unknown as HTMLElement, generator.build());
+
+  const engine = engineAt(0);
+  const profile = engine.definitions.get("profiles") as SeriesDefinition<
+    { time: number },
+    { time: number },
+    Record<string, never>
+  >;
+  const data = seriesAt(engine, "profiles").data as { time: number }[];
+  const context = createFakeCanvasContext();
+  profile.render(
+    context,
+    { w: 100, h: 100 } as never,
+    engine,
+    data,
+    data,
+    {},
+    8,
+    12,
+  );
+
+  expect(context.fillRect).toHaveBeenCalledOnce();
+  expect(context.fillRect).toHaveBeenCalledWith(6, 50, 8, 5);
+  expect(profile.valueRange?.(data, data, 0, data.length, {})).toEqual({
+    lo: 9,
+    hi: 10,
+  });
+});
+
 test("updates profile bins without replacing the mounted chart", () => {
   const createDocument = (high: number) => {
     const generator = new ChartGenerator();
