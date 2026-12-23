@@ -1,6 +1,10 @@
 import { createChart } from "../../core/createChart";
 import type { ChartEngine } from "../../core/ChartEngine";
-import type { MainPane, SeriesDefinition } from "../../core/types";
+import type {
+  ChartEvent,
+  MainPane,
+  SeriesDefinition,
+} from "../../core/types";
 import { createIndicatorSeries } from "../../indicator/createIndicatorSeries";
 import type {
   CandleSeriesSnapshot,
@@ -12,6 +16,15 @@ import type {
   SeriesSnapshot,
   ValuePoint,
 } from "../core/ChartGenerator";
+
+/** A chart event forwarded by ChartClient, with its source chart ID. */
+export interface ChartClientEvent {
+  chartId: string;
+  event: ChartEvent;
+}
+
+/** Listener invoked when any mounted chart emits an event. */
+export type ChartClientEventListener = (event: ChartClientEvent) => void;
 
 type CandlePoint = {
   time: number;
@@ -37,6 +50,7 @@ const EMPTY_VISUAL: PrimitiveVisualSnapshot = {
 interface MountedChart {
   host: HTMLElement;
   engine: ChartEngine;
+  unsubscribe: () => void;
   structure: string;
   customCommands: Map<string, { current: readonly CustomLineCommand[] }>;
   visuals: Map<string, VisualState>;
@@ -58,7 +72,25 @@ interface ViewState {
  */
 export class ChartClient {
   private readonly charts = new Map<string, MountedChart>();
+  private readonly eventListeners = new Set<ChartClientEventListener>();
   private container: HTMLElement | null = null;
+
+  /**
+   * Subscribes to events from all charts managed by this client.
+   *
+   * @returns A function that removes the listener.
+   */
+  subscribe(listener: ChartClientEventListener): () => void {
+    this.eventListeners.add(listener);
+    return () => {
+      this.eventListeners.delete(listener);
+    };
+  }
+
+  /** Removes a previously registered event listener. */
+  unsubscribe(listener: ChartClientEventListener): void {
+    this.eventListeners.delete(listener);
+  }
 
   mount(container: HTMLElement, document: ChartDocument): void {
     this.destroy();
@@ -75,6 +107,7 @@ export class ChartClient {
     const activeIds = new Set(document.charts.map((chart) => chart.id));
     for (const [id, mounted] of this.charts) {
       if (activeIds.has(id)) continue;
+      mounted.unsubscribe();
       mounted.engine.api.destroy();
       mounted.host.remove();
       this.charts.delete(id);
@@ -85,6 +118,7 @@ export class ChartClient {
       const current = this.charts.get(chartSnapshot.id);
       if (!current || current.structure !== signature) {
         if (current) {
+          current.unsubscribe();
           current.engine.api.destroy();
           current.host.remove();
         }
@@ -103,6 +137,7 @@ export class ChartClient {
 
   destroy(): void {
     for (const mounted of this.charts.values()) {
+      mounted.unsubscribe();
       mounted.engine.api.destroy();
     }
     this.charts.clear();
@@ -120,6 +155,12 @@ export class ChartClient {
     this.container!.append(host);
 
     const engine = createChart(host);
+    const unsubscribe = engine.subscribe((event) => {
+      this.emit({
+        chartId: snapshot.id,
+        event,
+      });
+    });
     engine.api.applyOptions({ legend: snapshot.title, showLegend: true });
 
     const customCommands = new Map<
@@ -138,7 +179,18 @@ export class ChartClient {
     }
     engine.api.assertSeriesTimeAlignment();
 
-    return { host, engine, structure, customCommands, visuals };
+    return { host, engine, unsubscribe, structure, customCommands, visuals };
+  }
+
+  private emit(event: ChartClientEvent): void {
+    console.log("[ChartClient] Chart event", event);
+    for (const listener of this.eventListeners) {
+      try {
+        listener(event);
+      } catch (error) {
+        console.error("[ChartClient] Chart event listener failed:", error);
+      }
+    }
   }
 
   private updateMountedChart(

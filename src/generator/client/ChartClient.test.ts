@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { ChartEngine } from "../../core/ChartEngine";
+import type { ChartEvent } from "../../core/types";
 import { ChartGenerator } from "../core/ChartGenerator";
 import { ChartClient } from "./ChartClient";
 
@@ -65,6 +66,30 @@ test("mount creates a chart engine and loads its initial series data", () => {
   ]);
 });
 
+test("forwards and logs chart engine events and unsubscribes when destroyed", () => {
+  const client = new ChartClient();
+  const container = createFakeContainer();
+  const log = vi.spyOn(console, "log").mockImplementation(() => {});
+  const listener = vi.fn();
+  client.subscribe(listener);
+  client.mount(container as unknown as HTMLElement, candleDocument());
+
+  const engine = engineAt(0);
+  const event: ChartEvent = { type: "time:crosshair", index: 3 };
+  engine.emit(event);
+
+  const forwardedEvent = {
+    chartId: "market",
+    event,
+  };
+  expect(listener).toHaveBeenCalledWith(forwardedEvent);
+  expect(log).toHaveBeenCalledWith("[ChartClient] Chart event", forwardedEvent);
+
+  client.destroy();
+  expect(engine.unsubscribe).toHaveBeenCalledOnce();
+  log.mockRestore();
+});
+
 test("updates a compatible snapshot without replacing its chart engine", () => {
   const client = new ChartClient();
   const container = createFakeContainer();
@@ -127,6 +152,10 @@ test("destroy releases mounted engines and clears the host container", () => {
 });
 
 function createFakeEngine() {
+  let eventListener: ((event: ChartEvent) => void) | undefined;
+  const unsubscribe = vi.fn(() => {
+    eventListener = undefined;
+  });
   const engine = {
     _series: new Map<string, FakeSeries>(),
     _primarySeriesId: null as string | null,
@@ -144,6 +173,14 @@ function createFakeEngine() {
     dirty: false,
     timeAxisDirty: false,
     overlayDirty: false,
+    subscribe: vi.fn((listener: (event: ChartEvent) => void) => {
+      eventListener = listener;
+      return unsubscribe;
+    }),
+    unsubscribe,
+    emit(event: ChartEvent) {
+      eventListener?.(event);
+    },
     api: {
       applyOptions: vi.fn(),
       addSeries: vi.fn(),

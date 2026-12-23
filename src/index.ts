@@ -15,3 +15,4 @@
 
 export * from "./generator";
 export { ChartClient } from "./client";
+export type { ChartClientEvent, ChartClientEventListener } from "./client";
