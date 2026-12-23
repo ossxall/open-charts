@@ -203,8 +203,6 @@
   color: var(--open-charts-muted-color, var(--textDim, #9b9ea3));
 }
 
-.open-charts-root .chart-indicators-item-move-up,
-.open-charts-root .chart-indicators-item-move-down,
 .open-charts-root .chart-indicators-item-settings,
 .open-charts-root .chart-indicators-item-delete {
   display: inline-flex;
@@ -229,8 +227,6 @@
     opacity 120ms ease;
 }
 
-.open-charts-root .chart-indicators-item-move-up svg,
-.open-charts-root .chart-indicators-item-move-down svg,
 .open-charts-root .chart-indicators-item-settings svg,
 .open-charts-root .chart-indicators-item-delete svg {
   display: block;
@@ -238,8 +234,6 @@
   height: 0.875rem;
 }
 
-.open-charts-root .chart-indicators-item-move-up:hover:not(:disabled),
-.open-charts-root .chart-indicators-item-move-down:hover:not(:disabled),
 .open-charts-root .chart-indicators-item-settings:hover:not(:disabled),
 .open-charts-root .chart-indicators-item-delete:hover:not(:disabled) {
   border-color: var(--open-charts-control-border, var(--grid, #45484d));
@@ -251,18 +245,10 @@
   opacity: 1;
 }
 
-.open-charts-root .chart-indicators-item-move-up:disabled,
-.open-charts-root .chart-indicators-item-move-down:disabled {
-  cursor: default;
-  opacity: 0.3;
-}
-
 .open-charts-root .chart-indicators-item-delete:hover:not(:disabled) {
   color: var(--open-charts-danger-color, var(--bear, #f23645));
 }
 
-.open-charts-root .chart-indicators-item-move-up:focus-visible,
-.open-charts-root .chart-indicators-item-move-down:focus-visible,
 .open-charts-root .chart-indicators-item-settings:focus-visible,
 .open-charts-root .chart-indicators-item-delete:focus-visible,
 .open-charts-root .open-charts-crosshair-plus-btn:focus-visible {
@@ -295,8 +281,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .open-charts-root .chart-indicators-item-move-up,
-  .open-charts-root .chart-indicators-item-move-down,
   .open-charts-root .chart-indicators-item-settings,
   .open-charts-root .chart-indicators-item-delete {
     transition: none;

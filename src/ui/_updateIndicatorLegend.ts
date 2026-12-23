@@ -34,34 +34,6 @@ const TRASH_ICON = `
   </svg>
 `;
 
-const ARROW_UP_ICON = `
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="2"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    aria-hidden="true"
-  >
-    <path d="m18 15-6-6-6 6"></path>
-  </svg>
-`;
-
-const ARROW_DOWN_ICON = `
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    stroke-width="2"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-    aria-hidden="true"
-  >
-    <path d="m6 9 6 6 6-6"></path>
-  </svg>
-`;
-
 /** 
  * 
  * Tracks containers that already have the delegated click handler.
@@ -78,7 +50,7 @@ const _delegationBound = new WeakSet<HTMLElement>();
  * 1. Skip the container if delegation is already attached.
  * 2. Listen for clicks and resolve the relevant control.
  * 3. Read the series id from the control's data attribute.
- * 4. Resolve the series and open settings, delete it, or move its legend item.
+ * 4. Resolve the series and open settings or delete it.
  * 5. The listener is tied to the engine abort signal and is removed when the engine is disposed.
  * 
  */
@@ -109,35 +81,6 @@ function _bindSettingsDelegation(
         return;
       }
 
-      const moveUpTarget = (event.target as HTMLElement).closest<HTMLElement>(
-        ".chart-indicators-item-move-up",
-      );
-      const moveDownTarget = (event.target as HTMLElement).closest<HTMLElement>(
-        ".chart-indicators-item-move-down",
-      );
-
-      if (moveUpTarget || moveDownTarget) {
-        event.stopPropagation();
-
-        const button = moveUpTarget ?? moveDownTarget;
-        const item = button?.closest<HTMLElement>(".chart-indicators-item");
-        const sibling = moveUpTarget
-          ? item?.previousElementSibling
-          : item?.nextElementSibling;
-
-        if (item && sibling?.classList.contains("chart-indicators-item")) {
-          if (moveUpTarget) {
-            container.insertBefore(item, sibling);
-          } else {
-            container.insertBefore(sibling, item);
-          }
-
-          _updateMoveButtons(container);
-        }
-
-        return;
-      }
-
       const deleteTarget = (event.target as HTMLElement).closest<HTMLElement>(
         ".chart-indicators-item-delete",
       );
@@ -152,30 +95,6 @@ function _bindSettingsDelegation(
     },
     { signal: engine._abortController.signal },
   );
-}
-
-/**
- * Updates the disabled state of the move controls to reflect the current
- * visual order of the indicator items.
- */
-function _updateMoveButtons(container: HTMLElement): void {
-  const items = Array.from(
-    container.querySelectorAll<HTMLElement>(
-      ":scope > .chart-indicators-item",
-    ),
-  );
-
-  items.forEach((item, index) => {
-    const moveUp = item.querySelector<HTMLButtonElement>(
-      ".chart-indicators-item-move-up",
-    );
-    const moveDown = item.querySelector<HTMLButtonElement>(
-      ".chart-indicators-item-move-down",
-    );
-
-    if (moveUp) moveUp.disabled = index === 0;
-    if (moveDown) moveDown.disabled = index === items.length - 1;
-  });
 }
 
 /**
@@ -203,7 +122,6 @@ export function _updateIndicatorLegend(
 
   const seriesList = engine.api.getSeriesList();
   const seriesIds = new Set(seriesList.map((series) => series.def.id));
-  let structureChanged = false;
 
   container
     .querySelectorAll<HTMLElement>(
@@ -214,7 +132,6 @@ export function _updateIndicatorLegend(
 
       if (seriesId && !seriesIds.has(seriesId)) {
         item.remove();
-        structureChanged = true;
       }
     });
 
@@ -262,26 +179,6 @@ export function _updateIndicatorLegend(
 
         <button
           type="button"
-          class="chart-indicators-item-move-up"
-          title="Move ${def.label} up"
-          aria-label="Move ${def.label} up"
-          data-series-id="${def.id}"
-        >
-          ${ARROW_UP_ICON}
-        </button>
-
-        <button
-          type="button"
-          class="chart-indicators-item-move-down"
-          title="Move ${def.label} down"
-          aria-label="Move ${def.label} down"
-          data-series-id="${def.id}"
-        >
-          ${ARROW_DOWN_ICON}
-        </button>
-
-        <button
-          type="button"
           class="chart-indicators-item-settings"
           title="Configure series"
           data-series-id="${def.id}"
@@ -305,7 +202,6 @@ export function _updateIndicatorLegend(
       });
 
       container.appendChild(item);
-      structureChanged = true;
     }
 
     const legendContainer = item.querySelector<HTMLElement>(
@@ -348,19 +244,5 @@ export function _updateIndicatorLegend(
 
     item.style.opacity = opacity;
     item.title = title;
-
-    const moveUp = item.querySelector<HTMLButtonElement>(
-      ".chart-indicators-item-move-up",
-    );
-    const moveDown = item.querySelector<HTMLButtonElement>(
-      ".chart-indicators-item-move-down",
-    );
-
-    if (moveUp) moveUp.disabled = !item.previousElementSibling;
-    if (moveDown) moveDown.disabled = !item.nextElementSibling;
   });
-
-  if (structureChanged) {
-    _updateMoveButtons(container);
-  }
 }
