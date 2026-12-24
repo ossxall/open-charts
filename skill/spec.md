@@ -19,8 +19,9 @@ consuming the public `ChartDocument` contract.
 
 The skills are intended for coding agents working in applications or
 repositories that use `open-charts`. They must have distinct names and
-descriptions so OpenCode can advertise the relevant skill without implying that
-every agent owns both layers.
+descriptions so compatible agents can identify the relevant skill without
+implying that every agent owns both layers. The skill content must not depend on
+OpenCode-specific tools, metadata, or instructions.
 
 ### 2.1 Generator skill
 
@@ -55,25 +56,26 @@ change generator semantics when the task is limited to consuming a valid
 ## 3. Proposed skill layout
 
 ```text
-.opencode/skills/open-charts-generator/
+.agents/skills/open-charts-generator/
 ├── SKILL.md
 └── references/
     └── primitives.md
 
-.opencode/skills/open-charts-client/
+.agents/skills/open-charts-client/
 ├── SKILL.md
 └── references/
     ├── client-lifecycle.md
     └── snapshot-adapter.md
 ```
 
-Each `SKILL.md` should contain concise, role-specific workflow instructions.
-References should contain only the API details and examples needed by that
-role. Do not make the generator skill load client internals, or the client
-skill load every primitive implementation.
-
-For broader agent-tool compatibility, publish corresponding skill directories
-under `.agents/skills/`.
+Use the portable Agent Skills directory format: a skill directory containing a
+`SKILL.md` with `name` and `description` frontmatter, plus optional relative
+references. `.agents/skills/` is the canonical repository location. Since
+discovery paths vary between agents, provide installation or path instructions
+for tools that do not discover this location; do not fork the skill content or
+add vendor-specific metadata. Keep each `SKILL.md` concise and role-specific.
+Do not make the generator skill load client internals, or the client skill load
+every primitive implementation.
 
 ## 4. Responsibility boundaries and handoff
 
@@ -360,6 +362,10 @@ in the current API.
 ## 10. Quality and maintenance requirements
 
 - Write all skill and reference text in English.
+- Use portable Markdown and standard skill frontmatter; do not require
+  OpenCode-specific tools, metadata, or runtime behavior.
+- Treat `.agents/skills/` as the canonical source and explain how to load or
+  install the same skill directory in agents with different discovery paths.
 - Keep each skill's activation description specific to its role.
 - Keep examples consistent with the currently exported API.
 - Keep each `SKILL.md` concise; move extensive reference material into that
@@ -377,8 +383,10 @@ in the current API.
 
 The skills are ready when:
 
-- OpenCode can discover the separate IDs `open-charts-generator` and
-  `open-charts-client`.
+- They use portable `SKILL.md` directories and standard frontmatter, with no
+  OpenCode-only dependency.
+- The canonical `.agents/skills/` location and alternative discovery-path
+  handling are documented.
 - Each description clearly signals its own activation conditions.
 - A generator-only agent can build and validate a document without being
   instructed to implement `ChartClient`.
