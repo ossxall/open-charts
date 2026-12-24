@@ -74,6 +74,7 @@ references. `.agents/skills/` is the canonical repository location. Since
 discovery paths vary between agents, provide installation or path instructions
 for tools that do not discover this location; do not fork the skill content or
 add vendor-specific metadata. Keep each `SKILL.md` concise and role-specific.
+Use lowercase kebab-case names that match their skill directory names.
 Do not make the generator skill load client internals, or the client skill load
 every primitive implementation.
 
@@ -366,6 +367,8 @@ in the current API.
   OpenCode-specific tools, metadata, or runtime behavior.
 - Treat `.agents/skills/` as the canonical source and explain how to load or
   install the same skill directory in agents with different discovery paths.
+- Keep each frontmatter `name` lowercase kebab-case and identical to its
+  containing skill directory name.
 - Keep each skill's activation description specific to its role.
 - Keep examples consistent with the currently exported API.
 - Keep each `SKILL.md` concise; move extensive reference material into that
@@ -387,6 +390,7 @@ The skills are ready when:
   OpenCode-only dependency.
 - The canonical `.agents/skills/` location and alternative discovery-path
   handling are documented.
+- Each skill's `name` is lowercase kebab-case and matches its directory name.
 - Each description clearly signals its own activation conditions.
 - A generator-only agent can build and validate a document without being
   instructed to implement `ChartClient`.

@@ -1,5 +1,5 @@
 ---
-name: Open Charts Generator
+name: open-charts-generator
 description: Use when creating or changing chart documents with open-charts ChartGenerator, choosing or composing its primitives, aligning data and timelines, or adding generator callbacks and custom drawings. Do not use for ChartClient rendering or browser lifecycle work.
 ---
 

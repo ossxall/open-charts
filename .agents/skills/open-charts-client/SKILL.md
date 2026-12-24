@@ -1,5 +1,5 @@
 ---
-name: Open Charts Client
+name: open-charts-client
 description: Use when implementing or debugging browser-side mounting, updating, event handling, rendering adaptation, or cleanup with open-charts ChartClient. Do not use for authoring ChartGenerator primitives or calculating chart data.
 ---
 
